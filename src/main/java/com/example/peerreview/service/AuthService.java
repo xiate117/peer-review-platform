@@ -40,19 +40,45 @@ public class AuthService {
         this.tokenHours = tokenHours;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public LoginResponse login(String username, String password) {
         UserAccount user = userRepository.findByLoginName(username.trim()).orElse(null);
-        if (user == null || !user.isActive() || !passwordEncoder.matches(password, user.getPasswordHash())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (user == null || !user.isActive()) {
             auditService.recordAs("LOGIN_FAIL", "USER", null, "FAILED",
                     user == null ? null : principal(user));
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "账号或密码不正确");
+        }
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            auditService.recordAs("LOGIN_BLOCKED", "USER", user.getId(), "DENIED", principal(user));
+            throw new BusinessException(HttpStatus.LOCKED, "账号已锁定，请 15 分钟后重试");
+        }
+        if (user.getLockedUntil() != null) {
+            user.setLockedUntil(null);
+            user.setFailedLoginAttempts(0);
+        }
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            int attempts = user.getFailedLoginAttempts() + 1;
+            user.setFailedLoginAttempts(attempts);
+            if (attempts >= 5) {
+                user.setLockedUntil(now.plusMinutes(15));
+                user.setFailedLoginAttempts(0);
+                userRepository.save(user);
+                auditService.recordAs("ACCOUNT_LOCKED", "USER", user.getId(), "FAILED", principal(user));
+                throw new BusinessException(HttpStatus.LOCKED, "连续登录失败 5 次，账号已锁定 15 分钟");
+            }
+            userRepository.save(user);
+            auditService.recordAs("LOGIN_FAIL", "USER", user.getId(), "FAILED", principal(user));
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "账号或密码不正确");
         }
 
         AuthToken token = new AuthToken();
         token.setToken(UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", ""));
         token.setUser(user);
-        token.setExpiresAt(LocalDateTime.now().plusHours(tokenHours));
+        token.setExpiresAt(now.plusHours(tokenHours));
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
+        userRepository.save(user);
         tokenRepository.save(token);
         auditService.recordAs("LOGIN_SUCCESS", "USER", user.getId(), "SUCCESS", principal(user));
         return new LoginResponse(token.getToken(), view(user));

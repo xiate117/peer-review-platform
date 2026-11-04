@@ -34,6 +34,7 @@ public class Submission {
     private int versionNo;
 
     @Lob
+    @Column(columnDefinition = "LONGTEXT")
     private String content;
 
     @Column(name = "file_name", length = 255)

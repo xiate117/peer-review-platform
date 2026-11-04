@@ -27,7 +27,7 @@ public class Assignment {
     private String title;
 
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String description;
 
     @Column(name = "publish_at", nullable = false)
@@ -52,7 +52,7 @@ public class Assignment {
     private boolean anonymous = true;
 
     @Lob
-    @Column(name = "rubric_json", nullable = false)
+    @Column(name = "rubric_json", nullable = false, columnDefinition = "LONGTEXT")
     private String rubricJson;
 
     @Enumerated(EnumType.STRING)

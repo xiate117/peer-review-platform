@@ -295,6 +295,24 @@ class PeerReviewWorkflowIntegrationTest {
     }
 
     @Test
+    void accountLocksAfterFiveFailedLogins() throws Exception {
+        for (int attempt = 1; attempt <= 4; attempt++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("username", "student_test_1", "password", "wrong"))))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("username", "student_test_1", "password", "wrong"))))
+                .andExpect(status().isLocked());
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("username", "student_test_1", "password", "student123"))))
+                .andExpect(status().isLocked());
+    }
+
+    @Test
     void adminAccountNotificationUpdateAndExportEndpointsAreCovered() throws Exception {
         String adminToken = login("admin_test", "admin123");
         String teacherToken = login("teacher_test", "teacher123");

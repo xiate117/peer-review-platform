@@ -40,7 +40,7 @@ public class FinalGrade {
     private BigDecimal finalScore;
 
     @Lob
-    @Column(name = "grade_comment")
+    @Column(name = "grade_comment", columnDefinition = "LONGTEXT")
     private String comment;
 
     @Enumerated(EnumType.STRING)

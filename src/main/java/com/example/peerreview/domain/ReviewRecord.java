@@ -24,14 +24,14 @@ public class ReviewRecord {
     private ReviewTask task;
 
     @Lob
-    @Column(name = "scores_json", nullable = false)
+    @Column(name = "scores_json", nullable = false, columnDefinition = "LONGTEXT")
     private String scoresJson;
 
     @Column(name = "total_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal totalScore;
 
     @Lob
-    @Column(name = "review_comment", nullable = false)
+    @Column(name = "review_comment", nullable = false, columnDefinition = "LONGTEXT")
     private String comment;
 
     @Column(name = "submitted_at", nullable = false)
