@@ -6,10 +6,14 @@
 
 ### 本地演示（H2，无需安装 MySQL）
 
-环境要求：JDK 17+、Maven 3.9+。
+环境要求：JDK 17+。项目已包含 Maven Wrapper，不需要单独安装 Maven。
 
 ```bash
-mvn spring-boot:run
+# Windows PowerShell
+.\mvnw.cmd spring-boot:run
+
+# macOS / Linux
+./mvnw spring-boot:run
 ```
 
 打开：
@@ -53,7 +57,7 @@ docker compose up --build
 ## 验证命令
 
 ```bash
-mvn clean verify
+.\mvnw.cmd clean verify
 ```
 
 该命令会运行自动化测试并执行 JaCoCo 75% 行覆盖率门禁。覆盖率 HTML 位于 `target/site/jacoco/index.html`。

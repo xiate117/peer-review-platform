@@ -3,7 +3,7 @@
 ## 1. 环境
 
 - JDK 17
-- Maven 3.9+
+- Maven 3.9+（仓库已包含 Maven Wrapper）
 - MySQL 8.4（Docker 部署）
 - Chrome/Edge 最近两个主版本
 
@@ -12,7 +12,7 @@
 ## 2. 运行
 
 ```bash
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 MySQL Profile：
@@ -28,7 +28,7 @@ mvn spring-boot:run
 ## 3. 测试
 
 ```bash
-mvn clean verify
+.\mvnw.cmd clean verify
 ```
 
 测试基于 Spring Boot + MockMvc + H2，覆盖：
