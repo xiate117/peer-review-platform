@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>师生共评作业管理平台</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app" v-cloak>
+    <div v-if="!token" class="login-shell">
+        <div class="login-card">
+            <div class="brand-mark">A+</div>
+            <h1>师生共评作业管理平台</h1>
+            <p class="muted">课程作业发布 · 匿名互评 · 终评发布 · 数据分析</p>
+            <form @submit.prevent="login">
+                <label>账号<input v-model.trim="loginForm.username" autocomplete="username" required></label>
+                <label>密码<input v-model="loginForm.password" type="password" autocomplete="current-password" required></label>
+                <button class="primary full" :disabled="busy">{{ busy ? '登录中…' : '登录' }}</button>
+            </form>
+            <div class="demo-accounts">
+                <p>演示账号</p>
+                <button class="link" @click="fillLogin('admin','admin123')">管理员</button>
+                <button class="link" @click="fillLogin('teacher1','123456')">教师</button>
+                <button class="link" @click="fillLogin('student01','123456')">学生</button>
+            </div>
+        </div>
+    </div>
+
+    <template v-else>
+        <header class="topbar">
+            <div>
+                <strong>师生共评作业管理平台</strong>
+                <span class="role-chip">{{ roleLabel }}</span>
+            </div>
+            <div class="user-actions">
+                <span>{{ currentUser.displayName }}</span>
+                <a href="/swagger-ui.html" target="_blank">接口文档</a>
+                <button class="secondary small" @click="logout">退出</button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <button v-for="item in navItems" :key="item.key"
+                        :class="['nav-button', {active: active === item.key}]"
+                        @click="navigate(item.key)">
+                    {{ item.label }}
+                </button>
+                <div class="unread">{{ unreadCount }} 条未读通知</div>
+            </aside>
+
+            <main class="content">
+                <div v-if="message" class="toast success">{{ message }}</div>
+                <div v-if="error" class="toast error">{{ error }}</div>
+
+                <section v-if="active === 'overview'">
+                    <div class="page-heading">
+                        <div>
+                            <p class="eyebrow">OVERVIEW</p>
+                            <h2>工作台</h2>
+                        </div>
+                        <button class="secondary" @click="refreshAll">刷新数据</button>
+                    </div>
+                    <div class="stats-grid">
+                        <article class="stat"><span>当前课程</span><strong>{{ courses.length }}</strong></article>
+                        <article class="stat"><span>可见作业</span><strong>{{ assignments.length }}</strong></article>
+                        <article v-if="currentUser.role === 'STUDENT'" class="stat"><span>待互评任务</span><strong>{{ pendingReviewCount }}</strong></article>
+                        <article v-if="currentUser.role === 'TEACHER'" class="stat"><span>待复核作业</span><strong>{{ gradingAssignmentCount }}</strong></article>
+                        <article v-if="currentUser.role === 'ADMIN'" class="stat"><span>账号数量</span><strong>{{ users.length }}</strong></article>
+                    </div>
+                    <div class="grid-2">
+                        <article class="panel">
+                            <h3>最近通知</h3>
+                            <div v-if="!notifications.length" class="empty">暂无通知</div>
+                            <div v-for="item in notifications.slice(0,6)" :key="item.id" class="list-row">
+                                <div>
+                                    <strong>{{ item.message }}</strong>
+                                    <small>{{ formatDate(item.createdAt) }}</small>
+                                </div>
+                                <button v-if="!item.read" class="link" @click="markRead(item)">标为已读</button>
+                            </div>
+                        </article>
+                        <article class="panel" v-if="assignments.length">
+                            <h3>作业进度</h3>
+                            <div v-for="item in assignments.slice(0,6)" :key="item.id" class="list-row">
+                                <div>
+                                    <strong>{{ item.title }}</strong>
+                                    <small>{{ item.courseName }} · 截止 {{ formatDate(item.submitDueAt) }}</small>
+                                </div>
+                                <span class="status">{{ statusLabel(item.status) }}</span>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section v-if="active === 'courses'">
+                    <div class="page-heading"><div><p class="eyebrow">COURSES</p><h2>课程与分组</h2></div></div>
+                    <form v-if="currentUser.role === 'ADMIN'" class="panel form-grid" @submit.prevent="createCourse">
+                        <h3 class="span-all">新建课程</h3>
+                        <label>课程编号<input v-model.trim="courseForm.code" required></label>
+                        <label>课程名称<input v-model.trim="courseForm.name" required></label>
+                        <label>学期<input v-model.trim="courseForm.term" required></label>
+                        <label>负责教师
+                            <select v-model.number="courseForm.teacherId" required>
+                                <option disabled value="">请选择</option>
+                                <option v-for="teacher in teachers" :value="teacher.id">{{ teacher.displayName }}</option>
+                            </select>
+                        </label>
+                        <button class="primary">创建课程</button>
+                    </form>
+                    <div class="card-grid">
+                        <article v-for="course in courses" :key="course.id" class="panel">
+                            <div class="split">
+                                <div><span class="eyebrow">{{ course.code }}</span><h3>{{ course.name }}</h3></div>
+                                <span class="status">{{ course.status }}</span>
+                            </div>
+                            <p class="muted">{{ course.term }} · {{ course.teacherName }} · {{ course.memberCount }} 名学生</p>
+                            <button class="secondary small" @click="selectCourse(course)">查看名单</button>
+                        </article>
+                    </div>
+                    <form v-if="selectedCourse && currentUser.role === 'TEACHER'" class="panel form-grid" @submit.prevent="addMember">
+                        <h3 class="span-all">向“{{ selectedCourse.name }}”加入学生</h3>
+                        <label>学生
+                            <select v-model.number="memberForm.studentId" required>
+                                <option disabled value="">请选择</option>
+                                <option v-for="student in students" :value="student.id">{{ student.displayName }}（{{ student.username }}）</option>
+                            </select>
+                        </label>
+                        <label>分组<input v-model.trim="memberForm.groupName" placeholder="例如：第 1 组"></label>
+                        <label class="check"><input type="checkbox" v-model="memberForm.groupLeader"> 设为组长</label>
+                        <button class="primary">加入课程</button>
+                    </form>
+                    <article v-if="selectedCourse" class="panel">
+                        <h3>{{ selectedCourse.name }} 名单</h3>
+                        <table>
+                            <thead><tr><th>姓名</th><th>账号</th><th>分组</th><th>组长</th></tr></thead>
+                            <tbody><tr v-for="member in members" :key="member.id"><td>{{ member.studentName }}</td><td>{{ member.username }}</td><td>{{ member.groupName || '未分组' }}</td><td>{{ member.groupLeader ? '是' : '否' }}</td></tr></tbody>
+                        </table>
+                    </article>
+                </section>
+
+                <section v-if="active === 'assignments'">
+                    <div class="page-heading"><div><p class="eyebrow">ASSIGNMENTS</p><h2>作业发布</h2></div></div>
+                    <form v-if="currentUser.role === 'TEACHER'" class="panel form-grid" @submit.prevent="createAssignment">
+                        <h3 class="span-all">新建作业</h3>
+                        <label>所属课程
+                            <select v-model.number="assignmentForm.courseId" required>
+                                <option disabled value="">请选择</option>
+                                <option v-for="course in courses" :value="course.id">{{ course.name }}</option>
+                            </select>
+                        </label>
+                        <label>标题<input v-model.trim="assignmentForm.title" required></label>
+                        <label class="span-all">说明<textarea v-model.trim="assignmentForm.description" rows="3" required></textarea></label>
+                        <label>发布时间<input type="datetime-local" v-model="assignmentForm.publishAt" required></label>
+                        <label>提交截止<input type="datetime-local" v-model="assignmentForm.submitDueAt" required></label>
+                        <label>互评截止<input type="datetime-local" v-model="assignmentForm.reviewDueAt" required></label>
+                        <label>每份互评人数<input type="number" min="1" max="3" v-model.number="assignmentForm.reviewCount"></label>
+                        <label>教师权重<input type="number" min="0" max="100" v-model.number="assignmentForm.teacherWeight"></label>
+                        <label>互评权重<input type="number" min="0" max="100" v-model.number="assignmentForm.reviewWeight"></label>
+                        <label class="span-all">评分量表（维度:分值，JSON）<textarea v-model="assignmentForm.rubricText" rows="3"></textarea></label>
+                        <button class="primary">保存草稿</button>
+                    </form>
+                    <div class="panel">
+                        <h3>作业列表</h3>
+                        <div v-if="!assignments.length" class="empty">暂无可见作业</div>
+                        <div v-for="item in assignments" :key="item.id" class="assignment-row">
+                            <div>
+                                <div class="split">
+                                    <strong>{{ item.title }}</strong>
+                                    <span class="status">{{ statusLabel(item.status) }}</span>
+                                </div>
+                                <p class="muted">{{ item.courseName }} · 提交截止 {{ formatDate(item.submitDueAt) }} · 互评截止 {{ formatDate(item.reviewDueAt) }}</p>
+                                <p>{{ item.description }}</p>
+                            </div>
+                            <div class="row-actions">
+                                <button v-if="currentUser.role === 'TEACHER' && item.status === 'DRAFT'" class="primary small" @click="publishAssignment(item)">发布</button>
+                                <button class="secondary small" @click="selectAssignment(item)">选择</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="selectedAssignment" class="panel action-strip">
+                        <span>当前作业：<strong>{{ selectedAssignment.title }}</strong></span>
+                        <button v-if="currentUser.role === 'TEACHER'" class="primary small" @click="generateTasks">生成互评任务</button>
+                        <button class="secondary small" @click="loadSubmissions">查看提交</button>
+                        <button v-if="currentUser.role === 'TEACHER'" class="secondary small" @click="loadDashboard">查看统计</button>
+                    </div>
+                </section>
+
+                <section v-if="active === 'submissions'">
+                    <div class="page-heading"><div><p class="eyebrow">SUBMISSIONS</p><h2>作业提交</h2></div></div>
+                    <form v-if="currentUser.role === 'STUDENT'" class="panel form-grid" @submit.prevent="submitAssignment">
+                        <h3 class="span-all">提交到：{{ selectedAssignment ? selectedAssignment.title : '请先选择作业' }}</h3>
+                        <label class="span-all">作业说明<textarea v-model.trim="submissionForm.content" rows="5" placeholder="填写作业说明，或只上传附件"></textarea></label>
+                        <label class="span-all">附件<input type="file" ref="submissionFile" accept=".pdf,.doc,.docx,.txt,.md,.zip,.png,.jpg,.jpeg"></label>
+                        <button class="primary" :disabled="!selectedAssignment">提交作业</button>
+                    </form>
+                    <article class="panel">
+                        <h3>{{ currentUser.role === 'STUDENT' ? '我的提交' : (selectedAssignment ? selectedAssignment.title + ' 的提交' : '选择作业后查看提交') }}</h3>
+                        <table>
+                            <thead><tr><th>学生</th><th>版本</th><th>状态</th><th>时间</th><th>附件</th></tr></thead>
+                            <tbody>
+                            <tr v-for="item in submissions" :key="item.id">
+                                <td>{{ item.studentName }}</td><td>v{{ item.versionNo }}</td><td>{{ item.status }}</td>
+                                <td>{{ formatDate(item.submittedAt) }}</td>
+                                <td><button v-if="item.fileName" class="link" @click="downloadSubmission(item.id)">{{ item.fileName }}</button><span v-else>无</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div v-if="!submissions.length" class="empty">暂无提交记录</div>
+                    </article>
+                </section>
+
+                <section v-if="active === 'reviews'">
+                    <div class="page-heading"><div><p class="eyebrow">PEER REVIEW</p><h2>匿名互评</h2></div></div>
+                    <div class="grid-2">
+                        <article class="panel">
+                            <h3>我的互评任务</h3>
+                            <div v-if="!reviewTasks.length" class="empty">暂无互评任务</div>
+                            <div v-for="task in reviewTasks" :key="task.id" class="list-row clickable" @click="openReview(task)">
+                                <div><strong>{{ task.assignmentTitle }}</strong><small>截止 {{ formatDate(task.dueAt) }}</small></div>
+                                <span class="status">{{ task.status }}</span>
+                            </div>
+                        </article>
+                        <form v-if="activeReview" class="panel" @submit.prevent="submitReview(false)">
+                            <h3>{{ activeReview.assignmentTitle }} · 匿名评价</h3>
+                            <p class="submission-preview">{{ activeReview.submissionContent || '该提交无文字说明' }}</p>
+                            <button v-if="activeReview.fileName" class="link" @click="downloadReviewFile(activeReview.id)">下载匿名附件</button>
+                            <div class="form-grid">
+                                <label v-for="(max, name) in reviewRubric" :key="name">
+                                    {{ name }}（0—{{ max }}）
+                                    <input type="number" min="0" :max="max" v-model.number="reviewForm.scores[name]" required>
+                                </label>
+                            </div>
+                            <label>评语<textarea v-model.trim="reviewForm.comment" rows="5" minlength="10" maxlength="500" required></textarea></label>
+                            <div class="row-actions">
+                                <button type="button" class="secondary" @click="submitReview(true)">保存草稿</button>
+                                <button class="primary">正式提交</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section v-if="active === 'grades'">
+                    <div class="page-heading"><div><p class="eyebrow">GRADING</p><h2>终评与成绩</h2></div></div>
+                    <template v-if="currentUser.role === 'TEACHER'">
+                        <div class="action-strip panel">
+                            <span>当前作业：<strong>{{ selectedAssignment ? selectedAssignment.title : '未选择' }}</strong></span>
+                            <button class="secondary small" @click="loadWorkbench">加载复核列表</button>
+                            <button class="primary small" @click="publishGrades">统一发布成绩</button>
+                        </div>
+                        <article class="panel">
+                            <h3>教师复核</h3>
+                            <table>
+                                <thead><tr><th>学生</th><th>有效互评</th><th>互评均分</th><th>教师分</th><th>教师评语</th><th>最终分</th><th>状态</th><th>操作</th></tr></thead>
+                                <tbody>
+                                <tr v-for="item in workbench" :key="item.studentId">
+                                    <td>{{ item.studentName }}</td><td>{{ item.completedReviews }}</td><td>{{ item.peerAverage }}</td>
+                                    <td><input class="table-input" type="number" min="0" max="100" step="0.1" v-model.number="gradeInputs[item.studentId].teacherScore"></td>
+                                    <td><input class="table-input wide" v-model.trim="gradeInputs[item.studentId].comment" placeholder="反馈意见"></td>
+                                    <td>{{ item.finalScore == null ? '—' : item.finalScore }}</td>
+                                    <td>{{ item.status || '未评分' }}</td>
+                                    <td><button class="secondary small" @click="saveGrade(item)">保存</button></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div v-if="!workbench.length" class="empty">尚无提交记录</div>
+                        </article>
+                    </template>
+                    <article v-else class="panel">
+                        <h3>已发布成绩</h3>
+                        <div v-if="!studentGrades.length" class="empty">成绩尚未发布</div>
+                        <div v-for="grade in studentGrades" :key="grade.id" class="grade-card">
+                            <div><strong>{{ grade.assignmentTitle }}</strong><p>{{ grade.comment }}</p><button class="link" @click="loadFeedback(grade)">查看匿名互评反馈</button></div>
+                            <span class="score">{{ grade.finalScore }}</span>
+                        </div>
+                        <div v-if="feedback" class="feedback-box">
+                            <h4>匿名互评摘要 · 均分 {{ feedback.peerAverage }}</h4>
+                            <div v-for="item in feedback.items" :key="item.anonymousLabel" class="list-row">
+                                <div><strong>{{ item.anonymousLabel }}</strong><small>{{ item.comment }}</small></div>
+                                <span class="status">{{ item.totalScore }}</span>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <section v-if="active === 'reports'">
+                    <div class="page-heading"><div><p class="eyebrow">ANALYTICS</p><h2>过程数据</h2></div></div>
+                    <div class="action-strip panel">
+                        <span>当前作业：<strong>{{ selectedAssignment ? selectedAssignment.title : '未选择' }}</strong></span>
+                        <button class="secondary small" @click="loadDashboard">刷新指标</button>
+                        <button v-if="selectedAssignment" class="secondary small" @click="exportCsv">导出 CSV</button>
+                    </div>
+                    <div v-if="dashboard" class="stats-grid">
+                        <article class="stat"><span>应评学生</span><strong>{{ dashboard.eligibleStudents }}</strong></article>
+                        <article class="stat"><span>有效提交</span><strong>{{ dashboard.validSubmissions }}</strong></article>
+                        <article class="stat"><span>提交率</span><strong>{{ dashboard.submissionRate }}%</strong></article>
+                        <article class="stat"><span>互评完成率</span><strong>{{ dashboard.reviewCompletionRate }}%</strong></article>
+                        <article class="stat"><span>互评覆盖率</span><strong>{{ dashboard.reviewCoverage }}%</strong></article>
+                        <article class="stat"><span>平均最终分</span><strong>{{ dashboard.averageFinalScore }}</strong></article>
+                    </div>
+                    <article v-if="dashboard" class="panel">
+                        <h3>分数分布</h3>
+                        <div v-for="(count, bucket) in dashboard.scoreDistribution" :key="bucket" class="bar-row">
+                            <span>{{ bucket }}</span><div class="bar"><i :style="{width: distributionWidth(count)}"></i></div><strong>{{ count }}</strong>
+                        </div>
+                        <small>统计时间：{{ formatDate(dashboard.calculatedAt) }}</small>
+                    </article>
+                </section>
+
+                <section v-if="active === 'users'">
+                    <div class="page-heading"><div><p class="eyebrow">ADMIN</p><h2>账号管理</h2></div></div>
+                    <form class="panel form-grid" @submit.prevent="createUser">
+                        <h3 class="span-all">创建账号</h3>
+                        <label>账号<input v-model.trim="userForm.username" required></label>
+                        <label>姓名<input v-model.trim="userForm.displayName" required></label>
+                        <label>密码<input v-model="userForm.password" type="password" minlength="6" required></label>
+                        <label>角色<select v-model="userForm.role"><option value="STUDENT">学生</option><option value="TEACHER">教师</option><option value="ADMIN">管理员</option></select></label>
+                        <button class="primary">创建</button>
+                    </form>
+                    <article class="panel">
+                        <h3>账号列表</h3>
+                        <table><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
+                            <tbody><tr v-for="user in users" :key="user.id"><td>{{ user.username }}</td><td>{{ user.displayName }}</td><td>{{ user.role }}</td><td>{{ user.active ? '启用' : '停用' }}</td><td><button class="secondary small" @click="toggleUser(user)">{{ user.active ? '停用' : '启用' }}</button></td></tr></tbody>
+                        </table>
+                    </article>
+                </section>
+
+                <section v-if="active === 'audit'">
+                    <div class="page-heading"><div><p class="eyebrow">AUDIT</p><h2>操作审计</h2></div></div>
+                    <article class="panel">
+                        <table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>结果</th><th>追踪编号</th></tr></thead>
+                            <tbody><tr v-for="log in auditLogs" :key="log.id"><td>{{ formatDate(log.createdAt) }}</td><td>{{ log.actorRole }} / {{ log.actorId }}</td><td>{{ log.action }}</td><td>{{ log.objectType }}#{{ log.objectId }}</td><td>{{ log.result }}</td><td class="mono">{{ log.traceId }}</td></tr></tbody>
+                        </table>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </template>
+</div>
+<script src="/vendor/vue.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
