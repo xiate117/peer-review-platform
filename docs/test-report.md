@@ -16,16 +16,17 @@
 | `submissionVersioningAndFileAuthorizationAreEnforced` | 提交版本、文件越权、角色越权 | 通过 |
 | `invalidCredentialsAndInvalidAssignmentAreRejected` | 错误登录、非法时间与权重 | 通过 |
 | `adminAccountNotificationUpdateAndExportEndpointsAreCovered` | 账号、通知、更新、CSV | 通过 |
+| `accountLocksAfterFiveFailedLogins` | 连续失败锁定与正确密码仍被拒绝 | 通过 |
 
-汇总：4 个测试，0 失败，0 错误。
+汇总：5 个测试，0 失败，0 错误。
 
 ## 3. 覆盖率
 
 测试使用 JaCoCo 采集：
 
-- 核心代码行覆盖率：**82.91%**
-- 行覆盖：825
-- 未覆盖：170
+- 核心代码行覆盖率：**82.79%**
+- 行覆盖：842
+- 未覆盖：175
 
 统计排除了自动生成的 DTO、JPA 实体访问器、Repository 接口、配置类以及测试初始化数据。统计命令与报告位置见 `docs/development-test.md`。
 
@@ -38,6 +39,7 @@
 | BUG-03 | 编译产物缺少参数名导致路径变量和请求参数解析失败 | 高 | Maven 与编译配置启用 `-parameters` |
 | BUG-04 | CORS Bean 与 MVC Introspector 冲突 | 中 | 使用 `@Qualifier` 精确注入 |
 | BUG-05 | 原始项目账号多表、明文密码和字符串关联 | 高 | 统一用户、BCrypt、主外键和 JWT 风格 Token |
+| BUG-06 | 登录失败计数随业务异常回滚，无法触发锁定 | 高 | 登录事务对业务异常不执行回滚，并增加锁定回归测试 |
 
 ## 5. 尚未完成的验证
 

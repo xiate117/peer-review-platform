@@ -67,6 +67,7 @@ mvn clean verify
 - [开发与测试](docs/development-test.md)
 - [测试报告](docs/test-report.md)
 - [5—8 分钟演示脚本](docs/demo-script.md)
+- [两人团队分工](docs/team-division.md)
 - [部署与运维](docs/deployment.md)
 - [项目总结](docs/project-summary.md)
 
