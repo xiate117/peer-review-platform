@@ -1,0 +1,82 @@
+# 师生共评作业管理平台
+
+这是一个面向《高级软件工程》课程的完整 Web 项目，用于课程作业发布、学生提交、匿名互评、教师终评、成绩发布、统计和审计。
+
+## 快速启动
+
+### 本地演示（H2，无需安装 MySQL）
+
+环境要求：JDK 17+、Maven 3.9+。
+
+```bash
+mvn spring-boot:run
+```
+
+打开：
+
+- 业务页面：<http://localhost:8080/>
+- Swagger UI：<http://localhost:8080/swagger-ui.html>
+- 健康检查：<http://localhost:8080/actuator/health>
+- H2 控制台：<http://localhost:8080/h2-console>（JDBC URL：`jdbc:h2:mem:peerreview`，用户名 `sa`）
+
+### Docker + MySQL
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+## 演示账号
+
+| 角色 | 账号 | 密码 |
+|---|---|---|
+| 管理员 | `admin` | `admin123` |
+| 教师 | `teacher1` | `123456` |
+| 教师 | `teacher2` | `123456` |
+| 学生 | `student01`—`student12` | `123456` |
+
+教师账号可对已经截止的“阶段作业：软件需求分析”生成 24 个互评任务；学生账号登录后可完成匿名互评。
+
+## 核心功能
+
+1. 统一账号、JWT 式 Token、角色与资源权限；
+2. 课程、学生名单和分组管理；
+3. 作业发布、时间与评分规则校验；
+4. 提交版本、文件类型与下载鉴权；
+5. 可复现互评任务分配、同组回避；
+6. 匿名互评、分项评分、评语和草稿；
+7. 教师复核、70/30 终评公式和成绩快照；
+8. 学生个人成绩与反馈；
+9. 提交率、互评完成率、覆盖率和分数分布；
+10. 站内通知、业务事件和操作审计。
+
+## 验证命令
+
+```bash
+mvn clean verify
+```
+
+该命令会运行自动化测试并执行 JaCoCo 75% 行覆盖率门禁。覆盖率 HTML 位于 `target/site/jacoco/index.html`。
+
+## 文档
+
+- [需求规格说明书](docs/课程需求规格说明书.docx)
+- [架构与详细设计](docs/architecture.md)
+- [数据库设计](docs/database.md)
+- [接口说明](docs/api.md)
+- [开发与测试](docs/development-test.md)
+- [测试报告](docs/test-report.md)
+- [5—8 分钟演示脚本](docs/demo-script.md)
+- [部署与运维](docs/deployment.md)
+- [项目总结](docs/project-summary.md)
+
+## 目录结构
+
+```text
+src/main/java        Spring Boot 后端
+src/main/resources   配置、Vue 页面、静态资源
+src/test             集成测试
+db/init.sql          MySQL 初始化脚本
+docs                 课程交付文档
+compose.yaml         MySQL + 应用一键部署
+```
