@@ -23,6 +23,7 @@ public class DataInitializer implements CommandLineRunner {
     private final SubmissionRepository submissionRepository;
     private final ReviewTaskRepository reviewTaskRepository;
     private final ReviewRecordRepository reviewRecordRepository;
+    private final FinalGradeRepository finalGradeRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(
@@ -33,6 +34,7 @@ public class DataInitializer implements CommandLineRunner {
             SubmissionRepository submissionRepository,
             ReviewTaskRepository reviewTaskRepository,
             ReviewRecordRepository reviewRecordRepository,
+            FinalGradeRepository finalGradeRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
@@ -42,6 +44,7 @@ public class DataInitializer implements CommandLineRunner {
         this.submissionRepository = submissionRepository;
         this.reviewTaskRepository = reviewTaskRepository;
         this.reviewRecordRepository = reviewRecordRepository;
+        this.finalGradeRepository = finalGradeRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -137,8 +140,19 @@ public class DataInitializer implements CommandLineRunner {
                 record.setSubmittedAt(now.minusHours(4));
                 reviewRecordRepository.save(record);
             }
+            FinalGrade grade = new FinalGrade();
+            grade.setAssignment(reviewDemo);
+            grade.setStudent(submission.getStudent());
+            grade.setTeacherScore(java.math.BigDecimal.valueOf(80).setScale(2));
+            grade.setPeerAverage(java.math.BigDecimal.valueOf(84).setScale(2));
+            grade.setFinalScore(java.math.BigDecimal.valueOf(81.2).setScale(2));
+            grade.setComment("教师复核通过：需求说明完整，建议补充异常流程与验收数据。");
+            grade.setStatus(DomainEnums.GradeStatus.DRAFT);
+            grade.setVersion(1);
+            grade.setUpdatedAt(now.minusHours(2));
+            finalGradeRepository.save(grade);
         }
-        reviewDemo.setStatus(DomainEnums.AssignmentStatus.REVIEWING);
+        reviewDemo.setStatus(DomainEnums.AssignmentStatus.GRADING);
         assignmentRepository.save(reviewDemo);
 
         // This assignment stays before task allocation so the presenter can demonstrate it live.
