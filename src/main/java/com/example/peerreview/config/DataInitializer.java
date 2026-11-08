@@ -21,6 +21,8 @@ public class DataInitializer implements CommandLineRunner {
     private final CourseMemberRepository memberRepository;
     private final AssignmentRepository assignmentRepository;
     private final SubmissionRepository submissionRepository;
+    private final ReviewTaskRepository reviewTaskRepository;
+    private final ReviewRecordRepository reviewRecordRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(
@@ -29,6 +31,8 @@ public class DataInitializer implements CommandLineRunner {
             CourseMemberRepository memberRepository,
             AssignmentRepository assignmentRepository,
             SubmissionRepository submissionRepository,
+            ReviewTaskRepository reviewTaskRepository,
+            ReviewRecordRepository reviewRecordRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
@@ -36,6 +40,8 @@ public class DataInitializer implements CommandLineRunner {
         this.memberRepository = memberRepository;
         this.assignmentRepository = assignmentRepository;
         this.submissionRepository = submissionRepository;
+        this.reviewTaskRepository = reviewTaskRepository;
+        this.reviewRecordRepository = reviewRecordRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -95,6 +101,7 @@ public class DataInitializer implements CommandLineRunner {
                 now.plusDays(5)
         );
         assignmentRepository.save(reviewDemo);
+        List<Submission> reviewSubmissions = new ArrayList<>();
         for (int i = 0; i < students.size(); i++) {
             Submission submission = new Submission();
             submission.setAssignment(reviewDemo);
@@ -104,6 +111,55 @@ public class DataInitializer implements CommandLineRunner {
             submission.setCurrentVersion(true);
             submission.setStatus(DomainEnums.SubmissionStatus.SUBMITTED);
             submission.setSubmittedAt(now.minusHours(30 + i));
+            submissionRepository.save(submission);
+            reviewSubmissions.add(submission);
+        }
+
+        // This assignment is ready for the grading demonstration.
+        for (int i = 0; i < reviewSubmissions.size(); i++) {
+            Submission submission = reviewSubmissions.get(i);
+            int currentGroup = i / 3;
+            for (int offset = 1; offset <= 2; offset++) {
+                int reviewerIndex = ((currentGroup + offset) % 4) * 3 + (i % 3);
+                ReviewTask task = new ReviewTask();
+                task.setAssignment(reviewDemo);
+                task.setSubmission(submission);
+                task.setReviewer(students.get(reviewerIndex));
+                task.setStatus(DomainEnums.ReviewTaskStatus.COMPLETED);
+                task.setDueAt(reviewDemo.getReviewDueAt());
+                reviewTaskRepository.save(task);
+
+                ReviewRecord record = new ReviewRecord();
+                record.setTask(task);
+                record.setScoresJson("{\"内容完整性\":25,\"规范性\":17,\"技术质量\":25,\"表达清晰度\":17}");
+                record.setTotalScore(java.math.BigDecimal.valueOf(84).setScale(2));
+                record.setComment("匿名评审：内容完整、结构清楚，建议进一步补充异常流程与验收数据。");
+                record.setSubmittedAt(now.minusHours(4));
+                reviewRecordRepository.save(record);
+            }
+        }
+        reviewDemo.setStatus(DomainEnums.AssignmentStatus.REVIEWING);
+        assignmentRepository.save(reviewDemo);
+
+        // This assignment stays before task allocation so the presenter can demonstrate it live.
+        Assignment allocationDemo = assignment(
+                course,
+                "任务分配演示作业",
+                "用于现场展示互评任务随机分配、同组回避和学生匿名互评。",
+                now.minusDays(8),
+                now.minusDays(1),
+                now.plusDays(5)
+        );
+        assignmentRepository.save(allocationDemo);
+        for (int i = 0; i < students.size(); i++) {
+            Submission submission = new Submission();
+            submission.setAssignment(allocationDemo);
+            submission.setStudent(students.get(i));
+            submission.setVersionNo(1);
+            submission.setContent("任务分配演示提交 " + String.format("%02d", i + 1));
+            submission.setCurrentVersion(true);
+            submission.setStatus(DomainEnums.SubmissionStatus.SUBMITTED);
+            submission.setSubmittedAt(now.minusHours(36 + i));
             submissionRepository.save(submission);
         }
     }
