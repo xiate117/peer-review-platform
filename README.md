@@ -69,6 +69,7 @@ docker compose up --build
 
 - [精简需求文档（Word）](docs/师生共评作业管理平台_需求文档_精简版.docx)
 - [课程汇报 PPT（5 页）](docs/师生共评作业管理平台_汇报PPT_5页.pptx)
+- [课程汇报演讲稿（Word）](docs/师生共评作业管理平台_演讲稿.docx)
 - [精简需求文档 Markdown 源稿](docs/requirements-concise.md)
 - [早期详细需求规格说明书](docs/课程需求规格说明书.docx)
 - [架构与详细设计](docs/architecture.md)
