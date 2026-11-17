@@ -8,6 +8,17 @@
 
 环境要求：JDK 17+。项目已包含 Maven Wrapper，不需要单独安装 Maven。
 
+**一键启动：** 双击根目录的 `启动演示.cmd`。脚本会自动启动后端并打开浏览器。
+
+- `启动演示.cmd`：启动网站；
+- `停止演示.cmd`：关闭网站；
+- `检查演示状态.cmd`：查看服务是否运行；
+- `.demo-runtime/`：保存演示进程编号和运行日志。
+
+详细说明见 [演示环境使用说明](docs/demo-environment.md)。
+
+也可以使用命令启动：
+
 ```bash
 # Windows PowerShell
 .\mvnw.cmd spring-boot:run
