@@ -129,7 +129,7 @@ class PeerReviewWorkflowIntegrationTest {
             submission.setAssignment(assignmentRepository.findById(assignmentId).orElseThrow());
             submission.setStudent(students.get(i));
             submission.setVersionNo(1);
-            submission.setContent("集成测试提交 " + (i + 1));
+            submission.setContent("集成测试需求分析提交，包含用户角色、业务流程、验收标准和异常处理。编号 " + (i + 1));
             submission.setCurrentVersion(true);
             submission.setStatus(DomainEnums.SubmissionStatus.SUBMITTED);
             submission.setSubmittedAt(now.minusDays(2));
@@ -168,6 +168,16 @@ class PeerReviewWorkflowIntegrationTest {
             }
         }
 
+        mockMvc.perform(get("/api/assignments/{id}/insights", assignmentId)
+                        .header("Authorization", bearer(teacherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.highRiskCount").value(0))
+                .andExpect(jsonPath("$.mediumRiskCount").value(0))
+                .andExpect(jsonPath("$.reviewQualityIssues").value(0))
+                .andExpect(jsonPath("$.classPeerAverage").value(84.0))
+                .andExpect(jsonPath("$.rubricDimensions.length()").value(4))
+                .andExpect(jsonPath("$.similarPairCount").value(5));
+
         mockMvc.perform(get("/api/assignments/{id}/dashboard", assignmentId)
                         .header("Authorization", bearer(teacherToken)))
                 .andExpect(status().isOk())
@@ -201,6 +211,9 @@ class PeerReviewWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.published").value(6));
 
         String studentToken = login("student_test_1", "student123");
+        mockMvc.perform(get("/api/assignments/{id}/insights", assignmentId)
+                        .header("Authorization", bearer(studentToken)))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/grades/my").header("Authorization", bearer(studentToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].finalScore").value(81.2))

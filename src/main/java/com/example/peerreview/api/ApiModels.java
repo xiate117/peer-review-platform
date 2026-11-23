@@ -213,6 +213,53 @@ public final class ApiModels {
     ) {
     }
 
+    public record InsightSignal(
+            String category,
+            String severity,
+            String title,
+            String detail
+    ) {
+    }
+
+    public record RiskStudent(
+            Long studentId,
+            String studentName,
+            int riskScore,
+            String riskLevel,
+            List<String> reasons
+    ) {
+    }
+
+    public record SimilarSubmissionPair(
+            Long firstSubmissionId,
+            String firstStudentName,
+            Long secondSubmissionId,
+            String secondStudentName,
+            int similarityPercent
+    ) {
+    }
+
+    public record RubricDimension(
+            String name,
+            BigDecimal average,
+            int maximum
+    ) {
+    }
+
+    public record AssignmentInsights(
+            int highRiskCount,
+            int mediumRiskCount,
+            int reviewQualityIssues,
+            int similarPairCount,
+            BigDecimal classPeerAverage,
+            List<RubricDimension> rubricDimensions,
+            List<RiskStudent> riskStudents,
+            List<SimilarSubmissionPair> similarSubmissions,
+            List<InsightSignal> signals,
+            LocalDateTime calculatedAt
+    ) {
+    }
+
     public record NotificationView(
             Long id,
             String type,
