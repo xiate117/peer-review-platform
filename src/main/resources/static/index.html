@@ -4,50 +4,103 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>师生共评作业管理平台</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div id="app" v-cloak>
     <div v-if="!token" class="login-shell">
-        <div class="login-card">
-            <div class="brand-mark">A+</div>
-            <h1>师生共评作业管理平台</h1>
-            <p class="muted">课程作业发布 · 匿名互评 · 终评发布 · 数据分析</p>
-            <form @submit.prevent="login">
-                <label>账号<input v-model.trim="loginForm.username" autocomplete="username" required></label>
-                <label>密码<input v-model="loginForm.password" type="password" autocomplete="current-password" required></label>
-                <button class="primary full" :disabled="busy">{{ busy ? '登录中…' : '登录' }}</button>
-            </form>
-            <div class="demo-accounts">
-                <p>演示账号</p>
-                <button class="link" @click="fillLogin('admin','admin123')">管理员</button>
-                <button class="link" @click="fillLogin('teacher1','123456')">教师</button>
-                <button class="link" @click="fillLogin('student01','123456')">学生</button>
-            </div>
+        <div class="login-frame">
+            <section class="login-story">
+                <div class="story-grid"></div>
+                <div class="story-top">
+                    <span class="story-mark">PR</span>
+                    <span>PEER REVIEW WORKSPACE</span>
+                </div>
+                <div class="story-copy">
+                    <p class="story-kicker">高级软件工程 · 课程项目</p>
+                    <h1>让每一次作业评价<br>都有依据、有过程、有反馈</h1>
+                    <p>教师发布与复核，学生提交与互评。系统负责规则校验、任务分配和过程数据分析。</p>
+                </div>
+                <div class="story-features">
+                    <div><strong>01</strong><span>匿名互评</span></div>
+                    <div><strong>02</strong><span>智能预警</span></div>
+                    <div><strong>03</strong><span>成绩可追溯</span></div>
+                </div>
+            </section>
+            <section class="login-card">
+                <div class="login-card-head">
+                    <span class="mini-label">WELCOME BACK</span>
+                    <h2>登录工作台</h2>
+                    <p>使用课程账号继续</p>
+                </div>
+                <form @submit.prevent="login">
+                    <label>账号<input v-model.trim="loginForm.username" autocomplete="username" placeholder="请输入账号" required></label>
+                    <label>密码<input v-model="loginForm.password" type="password" autocomplete="current-password" placeholder="请输入密码" required></label>
+                    <button class="primary full login-submit" :disabled="busy">{{ busy ? '正在验证…' : '进入系统' }}</button>
+                </form>
+                <div class="demo-accounts">
+                    <p>快速体验</p>
+                    <button class="demo-account" @click="fillLogin('admin','admin123')"><span>管</span>管理员</button>
+                    <button class="demo-account" @click="fillLogin('teacher1','123456')"><span>教</span>教师</button>
+                    <button class="demo-account" @click="fillLogin('student01','123456')"><span>学</span>学生</button>
+                </div>
+            </section>
         </div>
     </div>
 
     <template v-else>
         <header class="topbar">
-            <div>
-                <strong>师生共评作业管理平台</strong>
+            <div class="brand-area">
+                <span class="top-brand">PR</span>
+                <div class="brand-copy">
+                    <strong>师生共评作业管理平台</strong>
+                    <small>Peer Review Workspace</small>
+                </div>
                 <span class="role-chip">{{ roleLabel }}</span>
             </div>
             <div class="user-actions">
-                <span>{{ currentUser.displayName }}</span>
-                <a href="/swagger-ui.html" target="_blank">接口文档</a>
-                <button class="secondary small" @click="logout">退出</button>
+                <div class="notification-wrap">
+                    <button class="icon-button" title="通知" @click="notificationsOpen = !notificationsOpen">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                        <i v-if="unreadCount" class="notification-dot">{{ unreadCount > 9 ? '9+' : unreadCount }}</i>
+                    </button>
+                    <div v-if="notificationsOpen" class="notification-popover">
+                        <div class="popover-head">
+                            <div><strong>通知中心</strong><small>{{ unreadCount }} 条未读</small></div>
+                            <button class="link" @click="notificationsOpen = false">关闭</button>
+                        </div>
+                        <div v-if="!notifications.length" class="empty compact-empty">暂无通知</div>
+                        <div v-for="item in notifications.slice(0, 8)" :key="item.id" class="notification-item" :class="{unread: !item.read}">
+                            <span class="notice-bullet"></span>
+                            <div><strong>{{ item.message }}</strong><small>{{ formatDate(item.createdAt) }}</small></div>
+                            <button v-if="!item.read" class="link" @click="markRead(item)">已读</button>
+                        </div>
+                    </div>
+                </div>
+                <a class="api-link" href="/swagger-ui.html" target="_blank">API 文档</a>
+                <div class="user-info">
+                    <span class="avatar">{{ userInitial }}</span>
+                    <div><strong>{{ currentUser.displayName }}</strong><small>{{ roleLabel }}</small></div>
+                </div>
+                <button class="logout-button" title="退出登录" @click="logout">退出</button>
             </div>
         </header>
+        <div v-if="isLoading" class="loading-track"><span></span></div>
 
         <div class="layout">
             <aside class="sidebar">
+                <div class="nav-caption">工作导航</div>
                 <button v-for="item in navItems" :key="item.key"
                         :class="['nav-button', {active: active === item.key}]"
                         @click="navigate(item.key)">
-                    {{ item.label }}
+                    <span class="nav-icon">{{ item.icon }}</span>
+                    <span>{{ item.label }}</span>
                 </button>
-                <div class="unread">{{ unreadCount }} 条未读通知</div>
+                <div class="sidebar-card">
+                    <span class="pulse-dot"></span>
+                    <div><strong>系统运行正常</strong><small>H2 演示数据库</small></div>
+                </div>
             </aside>
 
             <main class="content">
@@ -55,23 +108,40 @@
                 <div v-if="error" class="toast error">{{ error }}</div>
 
                 <section v-if="active === 'overview'">
-                    <div class="page-heading">
-                        <div>
-                            <p class="eyebrow">OVERVIEW</p>
-                            <h2>工作台</h2>
+                    <article class="dashboard-hero">
+                        <div class="hero-copy">
+                            <p class="hero-kicker">{{ todayLabel }} · {{ currentUser.role === 'TEACHER' ? '教学管理空间' : (currentUser.role === 'STUDENT' ? '课程学习空间' : '系统管理空间') }}</p>
+                            <h2>{{ greeting }}，{{ currentUser.displayName }}</h2>
+                            <p>{{ roleDescription }}</p>
+                            <div class="hero-actions">
+                                <button v-if="currentUser.role === 'TEACHER'" class="hero-primary" @click="navigate('assignments')">发布与管理作业</button>
+                                <button v-if="currentUser.role === 'TEACHER'" class="hero-secondary" @click="navigate('insights')">查看质量洞察</button>
+                                <button v-if="currentUser.role === 'STUDENT'" class="hero-primary" @click="navigate('reviews')">查看互评任务</button>
+                                <button v-if="currentUser.role === 'STUDENT'" class="hero-secondary" @click="navigate('submissions')">提交作业</button>
+                                <button v-if="currentUser.role === 'ADMIN'" class="hero-primary" @click="navigate('users')">管理账号</button>
+                                <button v-if="currentUser.role === 'ADMIN'" class="hero-secondary" @click="navigate('audit')">查看审计</button>
+                            </div>
                         </div>
-                        <button class="secondary" @click="refreshAll">刷新数据</button>
-                    </div>
-                    <div class="stats-grid">
-                        <article class="stat"><span>当前课程</span><strong>{{ courses.length }}</strong></article>
-                        <article class="stat"><span>可见作业</span><strong>{{ assignments.length }}</strong></article>
-                        <article v-if="currentUser.role === 'STUDENT'" class="stat"><span>待互评任务</span><strong>{{ pendingReviewCount }}</strong></article>
-                        <article v-if="currentUser.role === 'TEACHER'" class="stat"><span>待复核作业</span><strong>{{ gradingAssignmentCount }}</strong></article>
-                        <article v-if="currentUser.role === 'ADMIN'" class="stat"><span>账号数量</span><strong>{{ users.length }}</strong></article>
+                        <div class="hero-graphic">
+                            <span class="orbit orbit-a"></span>
+                            <span class="orbit orbit-b"></span>
+                            <div class="hero-score">
+                                <small>{{ currentUser.role === 'TEACHER' ? '待复核作业' : (currentUser.role === 'STUDENT' ? '待互评任务' : '系统账号') }}</small>
+                                <strong>{{ currentUser.role === 'TEACHER' ? gradingAssignmentCount : (currentUser.role === 'STUDENT' ? pendingReviewCount : users.length) }}</strong>
+                                <span>实时统计</span>
+                            </div>
+                        </div>
+                    </article>
+                    <div class="stats-grid dashboard-stats">
+                        <article class="stat stat-teal"><div class="stat-icon">课</div><span>当前课程</span><strong>{{ courses.length }}</strong><small>门课程正在管理</small></article>
+                        <article class="stat stat-blue"><div class="stat-icon">作</div><span>可见作业</span><strong>{{ assignments.length }}</strong><small>包含各阶段作业</small></article>
+                        <article v-if="currentUser.role === 'STUDENT'" class="stat stat-amber"><div class="stat-icon">评</div><span>待互评任务</span><strong>{{ pendingReviewCount }}</strong><small>请按时完成匿名评价</small></article>
+                        <article v-if="currentUser.role === 'TEACHER'" class="stat stat-amber"><div class="stat-icon">核</div><span>待复核作业</span><strong>{{ gradingAssignmentCount }}</strong><small>包含互评与评分阶段</small></article>
+                        <article v-if="currentUser.role === 'ADMIN'" class="stat stat-amber"><div class="stat-icon">号</div><span>账号数量</span><strong>{{ users.length }}</strong><small>教师、学生与管理员</small></article>
                     </div>
                     <div class="grid-2">
                         <article class="panel">
-                            <h3>最近通知</h3>
+                            <div class="panel-heading"><div><span class="panel-kicker">INBOX</span><h3>最近通知</h3></div><span class="count-badge">{{ unreadCount }} 未读</span></div>
                             <div v-if="!notifications.length" class="empty">暂无通知</div>
                             <div v-for="item in notifications.slice(0,6)" :key="item.id" class="list-row">
                                 <div>
@@ -82,7 +152,7 @@
                             </div>
                         </article>
                         <article class="panel" v-if="assignments.length">
-                            <h3>作业进度</h3>
+                            <div class="panel-heading"><div><span class="panel-kicker">PROGRESS</span><h3>作业进度</h3></div><button class="link" @click="navigate('assignments')">全部</button></div>
                             <div v-for="item in assignments.slice(0,6)" :key="item.id" class="list-row">
                                 <div>
                                     <strong>{{ item.title }}</strong>
@@ -282,6 +352,103 @@
                             </div>
                         </div>
                     </article>
+                </section>
+
+                <section v-if="active === 'insights'">
+                    <div class="page-heading">
+                        <div>
+                            <p class="eyebrow">EXPLAINABLE INSIGHTS</p>
+                            <h2>互评质量与风险洞察</h2>
+                            <p class="page-subtitle">从现有评分、评语和提交内容中提取复核线索，不作为自动判罚结论。</p>
+                        </div>
+                        <button class="secondary" @click="loadInsights">重新分析</button>
+                    </div>
+                    <div class="insight-control panel">
+                        <div>
+                            <span class="control-label">分析对象</span>
+                            <select v-model.number="selectedInsightAssignmentId" @change="selectInsightAssignment">
+                                <option v-for="item in assignments" :key="item.id" :value="item.id">{{ item.courseName }} · {{ item.title }}</option>
+                            </select>
+                        </div>
+                        <div class="insight-note"><span class="spark-mark">✦</span><span>规则可解释、数据不出系统</span></div>
+                        <button v-if="insight" class="secondary small" @click="exportInsights">导出分析摘要</button>
+                    </div>
+                    <div v-if="insight" class="insight-dashboard">
+                        <article class="insight-hero">
+                            <div>
+                                <span class="panel-kicker">QUALITY SNAPSHOT</span>
+                                <h3>本批次质量概览</h3>
+                                <p>系统识别评分差异、评语质量、任务完成和材料相似度，为教师复核提供线索。</p>
+                            </div>
+                            <div class="quality-score">
+                                <strong>{{ insight.classPeerAverage }}</strong>
+                                <span>班级互评均分</span>
+                            </div>
+                        </article>
+                        <div class="insight-stats">
+                            <article class="insight-stat danger"><span>高风险学生</span><strong>{{ insight.highRiskCount }}</strong><small>需要优先复核</small></article>
+                            <article class="insight-stat warning"><span>中风险学生</span><strong>{{ insight.mediumRiskCount }}</strong><small>建议进一步查看</small></article>
+                            <article class="insight-stat info"><span>评语质量提示</span><strong>{{ insight.reviewQualityIssues }}</strong><small>少于 20 字的评语</small></article>
+                            <article class="insight-stat violet"><span>相似提交组</span><strong>{{ insight.similarPairCount }}</strong><small>仅作人工复核线索</small></article>
+                        </div>
+                        <div class="insight-main-grid">
+                            <article class="panel radar-panel">
+                                <div class="panel-heading">
+                                    <div><span class="panel-kicker">RUBRIC PROFILE</span><h3>评分维度画像</h3></div>
+                                    <span class="soft-badge">班级均值</span>
+                                </div>
+                                <div class="radar-wrap">
+                                    <svg class="radar-chart" viewBox="0 0 420 300" role="img" aria-label="评分维度雷达图">
+                                        <polygon v-for="ring in radarRings" :key="ring.key" :points="ring.points" class="radar-grid"></polygon>
+                                        <line v-for="axis in radarAxes" :key="'line-'+axis.name" x1="210" y1="145" :x2="axis.x" :y2="axis.y" class="radar-axis"></line>
+                                        <polygon :points="radarPolygon" class="radar-shape"></polygon>
+                                        <circle v-for="axis in radarAxes" :key="'dot-'+axis.name" :cx="axis.pointX" :cy="axis.pointY" r="4" class="radar-dot"></circle>
+                                        <text v-for="axis in radarAxes" :key="'label-'+axis.name" :x="axis.labelX" :y="axis.labelY" class="radar-label" :text-anchor="axis.anchor">{{ axis.name }}</text>
+                                    </svg>
+                                    <div class="radar-legend">
+                                        <div v-for="item in insight.rubricDimensions" :key="item.name" class="legend-row">
+                                            <span>{{ item.name }}</span><strong>{{ item.average }}<small>/{{ item.maximum }}</small></strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                            <article class="panel signal-panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">SIGNALS</span><h3>复核提示</h3></div><span class="count-badge">{{ insight.signals.length }} 条</span></div>
+                                <div v-if="!insight.signals.length" class="empty">当前没有异常提示</div>
+                                <div v-for="(signal,index) in insight.signals" :key="signal.category+index" class="signal-item" :class="'severity-'+signal.severity.toLowerCase()">
+                                    <span class="signal-icon">{{ signal.severity === 'HIGH' ? '!' : (signal.severity === 'MEDIUM' ? '~' : 'i') }}</span>
+                                    <div><strong>{{ signal.title }}</strong><p>{{ signal.detail }}</p></div>
+                                    <span class="severity-tag">{{ severityLabel(signal.severity) }}</span>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="grid-2 insight-lists">
+                            <article class="panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">STUDENT RISK</span><h3>学生过程风险</h3></div><span class="soft-badge">规则评分</span></div>
+                                <div v-if="!insight.riskStudents.length" class="empty">当前没有风险学生</div>
+                                <div v-for="student in insight.riskStudents" :key="student.studentId" class="risk-row">
+                                    <span class="risk-avatar">{{ student.studentName.slice(0,1) }}</span>
+                                    <div class="risk-copy"><strong>{{ student.studentName }}</strong><small>{{ student.reasons.join(' · ') }}</small></div>
+                                    <span class="risk-pill" :class="riskClass(student.riskLevel)">{{ student.riskScore }} 分</span>
+                                </div>
+                            </article>
+                            <article class="panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">SIMILARITY</span><h3>材料相似复核</h3></div><span class="soft-badge">文字特征</span></div>
+                                <div v-if="!insight.similarSubmissions.length" class="empty">未发现高度相似提交</div>
+                                <div v-for="pair in insight.similarSubmissions" :key="pair.firstSubmissionId+'-'+pair.secondSubmissionId" class="similar-row">
+                                    <div class="similar-names"><strong>{{ pair.firstStudentName }}</strong><span>↔</span><strong>{{ pair.secondStudentName }}</strong></div>
+                                    <div class="similar-meter"><i :style="{width: pair.similarityPercent + '%'}"></i></div>
+                                    <span>{{ pair.similarityPercent }}%</span>
+                                </div>
+                                <small class="disclaimer">相似度由字符片段重合度计算，仅提示需要查看，不直接认定为抄袭。</small>
+                            </article>
+                        </div>
+                    </div>
+                    <div v-else class="panel insight-loading">
+                        <div class="skeleton-line wide"></div>
+                        <div class="skeleton-line"></div>
+                        <button class="primary" @click="loadInsights">开始分析</button>
+                    </div>
                 </section>
 
                 <section v-if="active === 'reports'">

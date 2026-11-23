@@ -18,8 +18,10 @@
                 currentUser: null,
                 active: 'overview',
                 busy: false,
+                pendingRequests: 0,
                 message: '',
                 error: '',
+                notificationsOpen: false,
                 loginForm: { username: '', password: '' },
                 courseForm: { code: '', name: '', term: '2026 秋季', teacherId: '' },
                 memberForm: { studentId: '', groupName: '', groupLeader: false },
@@ -48,6 +50,8 @@
                 studentGrades: [],
                 workbench: [],
                 dashboard: null,
+                insight: null,
+                selectedInsightAssignmentId: null,
                 feedback: null,
                 notifications: [],
                 unreadCount: 0,
@@ -62,28 +66,54 @@
             };
         },
         computed: {
+            userInitial() {
+                return this.currentUser?.displayName?.slice(0, 1) || '用';
+            },
+            greeting() {
+                const hour = new Date().getHours();
+                if (hour < 6) return '夜深了';
+                if (hour < 12) return '上午好';
+                if (hour < 18) return '下午好';
+                return '晚上好';
+            },
+            todayLabel() {
+                return new Date().toLocaleDateString('zh-CN', {
+                    year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+                });
+            },
+            roleDescription() {
+                return {
+                    TEACHER: '今天可以从作业进度、互评质量和评分风险三个方面掌握课程情况。',
+                    STUDENT: '查看当前待办，完成作业提交和匿名互评，及时了解课程反馈。',
+                    ADMIN: '维护账号、课程与审计记录，保证平台数据和权限状态正常。'
+                }[this.currentUser?.role] || '';
+            },
+            isLoading() {
+                return this.pendingRequests > 0;
+            },
             roleLabel() {
                 return { ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[this.currentUser?.role] || '';
             },
             navItems() {
                 const role = this.currentUser?.role;
                 const items = [
-                    { key: 'overview', label: '工作台' },
-                    { key: 'courses', label: '课程与分组' },
-                    { key: 'assignments', label: '作业发布' }
+                    { key: 'overview', label: '工作台', icon: '⌂' },
+                    { key: 'courses', label: '课程与分组', icon: '▦' },
+                    { key: 'assignments', label: '作业发布', icon: '▤' }
                 ];
                 if (role === 'STUDENT') {
-                    items.push({ key: 'submissions', label: '作业提交' });
-                    items.push({ key: 'reviews', label: '匿名互评' });
-                    items.push({ key: 'grades', label: '我的成绩' });
+                    items.push({ key: 'submissions', label: '作业提交', icon: '↥' });
+                    items.push({ key: 'reviews', label: '匿名互评', icon: '◇' });
+                    items.push({ key: 'grades', label: '我的成绩', icon: '◎' });
                 } else if (role === 'TEACHER') {
-                    items.push({ key: 'submissions', label: '提交管理' });
-                    items.push({ key: 'grades', label: '终评发布' });
-                    items.push({ key: 'reports', label: '过程数据' });
+                    items.push({ key: 'submissions', label: '提交管理', icon: '↥' });
+                    items.push({ key: 'grades', label: '终评发布', icon: '◎' });
+                    items.push({ key: 'insights', label: '质量洞察', icon: '✦' });
+                    items.push({ key: 'reports', label: '过程数据', icon: '▥' });
                 } else if (role === 'ADMIN') {
-                    items.push({ key: 'reports', label: '数据看板' });
-                    items.push({ key: 'users', label: '账号管理' });
-                    items.push({ key: 'audit', label: '审计日志' });
+                    items.push({ key: 'reports', label: '数据看板', icon: '▥' });
+                    items.push({ key: 'users', label: '账号管理', icon: '♙' });
+                    items.push({ key: 'audit', label: '审计日志', icon: '◷' });
                 }
                 return items;
             },
@@ -92,6 +122,44 @@
             },
             gradingAssignmentCount() {
                 return this.assignments.filter(item => ['REVIEWING', 'GRADING'].includes(item.status)).length;
+            },
+            radarRings() {
+                const levels = [0.25, 0.5, 0.75, 1];
+                return levels.map(level => ({
+                    key: level,
+                    points: this.radarPointString(level)
+                }));
+            },
+            radarAxes() {
+                if (!this.insight?.rubricDimensions?.length) return [];
+                const centerX = 210;
+                const centerY = 145;
+                const radius = 104;
+                const count = this.insight.rubricDimensions.length;
+                return this.insight.rubricDimensions.map((item, index) => {
+                    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count;
+                    const ratio = item.maximum ? Math.max(0, Math.min(1, Number(item.average) / Number(item.maximum))) : 0;
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius;
+                    const pointX = centerX + Math.cos(angle) * radius * ratio;
+                    const pointY = centerY + Math.sin(angle) * radius * ratio;
+                    const labelX = centerX + Math.cos(angle) * (radius + 27);
+                    const labelY = centerY + Math.sin(angle) * (radius + 27);
+                    return {
+                        name: item.name,
+                        x: x.toFixed(1),
+                        y: y.toFixed(1),
+                        pointX: pointX.toFixed(1),
+                        pointY: pointY.toFixed(1),
+                        labelX: labelX.toFixed(1),
+                        labelY: labelY.toFixed(1),
+                        anchor: Math.abs(labelX - centerX) < 8 ? 'middle' : (labelX > centerX ? 'start' : 'end')
+                    };
+                });
+            },
+            radarPolygon() {
+                if (!this.insight?.rubricDimensions?.length) return '';
+                return this.radarAxes.map(axis => `${axis.pointX},${axis.pointY}`).join(' ');
             }
         },
         async mounted() {
@@ -141,6 +209,7 @@
                 localStorage.removeItem('pr_token');
             },
             async request(path, options = {}) {
+                this.pendingRequests += 1;
                 const method = options.method || 'GET';
                 const headers = {};
                 if (options.auth !== false && this.token) {
@@ -151,22 +220,26 @@
                     headers['Content-Type'] = 'application/json';
                     body = JSON.stringify(body);
                 }
-                const response = await fetch(path, { method, headers, body });
-                if (response.status === 401 && options.auth !== false) {
-                    this.clearSession();
+                try {
+                    const response = await fetch(path, { method, headers, body });
+                    if (response.status === 401 && options.auth !== false) {
+                        this.clearSession();
+                    }
+                    const contentType = response.headers.get('content-type') || '';
+                    const payload = contentType.includes('json')
+                        ? await response.json()
+                        : await response.text();
+                    if (!response.ok) {
+                        const message = payload?.message
+                            || (payload?.fields && Object.values(payload.fields).join('；'))
+                            || payload
+                            || '请求失败';
+                        throw new Error(message);
+                    }
+                    return payload;
+                } finally {
+                    this.pendingRequests = Math.max(0, this.pendingRequests - 1);
                 }
-                const contentType = response.headers.get('content-type') || '';
-                const payload = contentType.includes('json')
-                    ? await response.json()
-                    : await response.text();
-                if (!response.ok) {
-                    const message = payload?.message
-                        || (payload?.fields && Object.values(payload.fields).join('；'))
-                        || payload
-                        || '请求失败';
-                    throw new Error(message);
-                }
-                return payload;
             },
             async refreshAll() {
                 this.clearNotice();
@@ -195,6 +268,7 @@
                     if (key === 'users') await this.loadUsers();
                     if (key === 'audit') await this.loadAudit();
                     if (key === 'reports' && this.currentUser.role === 'TEACHER') await this.loadDashboard();
+                    if (key === 'insights' && this.currentUser.role === 'TEACHER') await this.loadInsights();
                     if (key === 'submissions') await this.loadSubmissions();
                 } catch (error) {
                     this.showError(error.message);
@@ -212,6 +286,12 @@
                 this.assignments = await this.request('/api/assignments');
                 if (!this.selectedAssignment && this.assignments.length) {
                     this.selectedAssignment = this.assignments[0];
+                }
+                if (!this.selectedInsightAssignmentId && this.assignments.length) {
+                    const preferredInsight = this.assignments.find(item => item.status === 'GRADING')
+                        || this.assignments.find(item => item.status === 'REVIEWING')
+                        || this.assignments[0];
+                    this.selectedInsightAssignmentId = preferredInsight.id;
                 }
             },
             async loadNotifications() {
@@ -297,6 +377,8 @@
             },
             async selectAssignment(item) {
                 this.selectedAssignment = item;
+                this.selectedInsightAssignmentId = item.id;
+                this.insight = null;
                 await this.loadSubmissions();
             },
             async loadSubmissions() {
@@ -476,6 +558,76 @@
                 } catch (error) {
                     this.showError(error.message);
                 }
+            },
+            async loadInsights() {
+                if (this.currentUser.role !== 'TEACHER') return;
+                if (!this.selectedInsightAssignmentId && this.selectedAssignment) {
+                    this.selectedInsightAssignmentId = this.selectedAssignment.id;
+                }
+                if (!this.selectedInsightAssignmentId) {
+                    this.showError('请先选择要分析的作业');
+                    return;
+                }
+                try {
+                    this.insight = await this.request('/api/assignments/' + this.selectedInsightAssignmentId + '/insights');
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            },
+            async selectInsightAssignment() {
+                const item = this.assignments.find(assignment => assignment.id === this.selectedInsightAssignmentId);
+                if (item) this.selectedAssignment = item;
+                await this.loadInsights();
+            },
+            exportInsights() {
+                if (!this.insight) return;
+                const lines = [
+                    '师生共评作业管理平台 - 质量分析摘要',
+                    '作业：' + (this.selectedAssignment ? this.selectedAssignment.title : ''),
+                    '分析时间：' + this.formatDate(this.insight.calculatedAt),
+                    '',
+                    '班级互评均分：' + this.insight.classPeerAverage,
+                    '高风险学生：' + this.insight.highRiskCount,
+                    '中风险学生：' + this.insight.mediumRiskCount,
+                    '评语质量提示：' + this.insight.reviewQualityIssues,
+                    '相似提交组：' + this.insight.similarPairCount,
+                    '',
+                    '复核提示：'
+                ];
+                this.insight.signals.forEach(item => lines.push('- [' + item.severity + '] ' + item.title + '：' + item.detail));
+                lines.push('', '学生风险：');
+                this.insight.riskStudents.forEach(item => lines.push('- ' + item.studentName + '：' + item.riskScore + ' 分，' + item.reasons.join('、')));
+                const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'quality-insights-' + this.selectedInsightAssignmentId + '.txt';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                this.showSuccess('质量分析摘要已导出');
+            },
+            radarPointString(level) {
+                if (!this.insight?.rubricDimensions?.length) return '';
+                const centerX = 210;
+                const centerY = 145;
+                const radius = 104 * level;
+                const count = this.insight.rubricDimensions.length;
+                return this.insight.rubricDimensions.map((item, index) => {
+                    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count;
+                    return `${(centerX + Math.cos(angle) * radius).toFixed(1)},${(centerY + Math.sin(angle) * radius).toFixed(1)}`;
+                }).join(' ');
+            },
+            severityLabel(severity) {
+                return { HIGH: '高关注', MEDIUM: '需复核', LOW: '提示', INFO: '正常' }[severity] || severity;
+            },
+            riskClass(level) {
+                return {
+                    HIGH: 'risk-high',
+                    MEDIUM: 'risk-medium',
+                    LOW: 'risk-low'
+                }[level] || 'risk-low';
             },
             distributionWidth(count) {
                 const maximum = this.dashboard
