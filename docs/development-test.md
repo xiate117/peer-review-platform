@@ -51,9 +51,9 @@ mvn spring-boot:run
 |---|---:|
 | 测试数量 | 5 |
 | 测试失败 | 0 |
-| 核心代码行覆盖率（排除 DTO、实体、Repository、配置） | 82.79% |
-| 行覆盖数 | 842 |
-| 未覆盖行数 | 175 |
+| 核心代码行覆盖率（排除 DTO、实体、Repository、配置） | 82.64% |
+| 行覆盖数 | 995 |
+| 未覆盖行数 | 209 |
 
 覆盖率 HTML 报告：`target/site/jacoco/index.html`。
 

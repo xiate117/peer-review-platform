@@ -46,6 +46,7 @@ Controller 不承载业务规则；Service 不依赖页面；Repository 不返�
 | 匿名互评 | `ReviewService` | 匿名视图、分项评分、草稿和提交 |
 | 终评 | `GradeService` | 互评汇总、权重公式、发布 |
 | 报表 | `ReportService` | KPI、分数分布、CSV |
+| 质量洞察 | `InsightService` | 维度画像、评分离群、短评语、学生风险、材料相似度 |
 | 通知审计 | `NotificationService`、`AuditService` | 待办、业务事件、操作审计 |
 
 ## 5. 核心数据流

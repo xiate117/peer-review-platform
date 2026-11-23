@@ -17,6 +17,7 @@
 | `invalidCredentialsAndInvalidAssignmentAreRejected` | 错误登录、非法时间与权重 | 通过 |
 | `adminAccountNotificationUpdateAndExportEndpointsAreCovered` | 账号、通知、更新、CSV | 通过 |
 | `accountLocksAfterFiveFailedLogins` | 连续失败锁定与正确密码仍被拒绝 | 通过 |
+| 质量洞察端点覆盖 | 维度均值、学生风险、相似材料、学生越权 | 通过 |
 
 汇总：5 个测试，0 失败，0 错误。
 
@@ -24,9 +25,9 @@
 
 测试使用 JaCoCo 采集：
 
-- 核心代码行覆盖率：**82.79%**
-- 行覆盖：842
-- 未覆盖：175
+- 核心代码行覆盖率：**82.64%**
+- 行覆盖：995
+- 未覆盖：209
 
 统计排除了自动生成的 DTO、JPA 实体访问器、Repository 接口、配置类以及测试初始化数据。统计命令与报告位置见 `docs/development-test.md`。
 

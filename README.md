@@ -66,7 +66,8 @@ docker compose up --build
 7. 教师复核、70/30 终评公式和成绩快照；
 8. 学生个人成绩与反馈；
 9. 提交率、互评完成率、覆盖率和分数分布；
-10. 站内通知、业务事件和操作审计。
+10. 可解释的互评质量洞察，包括评分离群、短评语、学生风险和材料相似复核；
+11. 站内通知、业务事件和操作审计。
 
 ## 验证命令
 
@@ -92,6 +93,7 @@ docker compose up --build
 - [两人团队分工](docs/team-division.md)
 - [部署与运维](docs/deployment.md)
 - [项目总结](docs/project-summary.md)
+- [界面截图](docs/screenshots/)
 
 ## 目录结构
 
