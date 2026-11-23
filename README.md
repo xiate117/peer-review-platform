@@ -93,6 +93,8 @@ docker compose up --build
 - [两人团队分工](docs/team-division.md)
 - [部署与运维](docs/deployment.md)
 - [项目总结](docs/project-summary.md)
+- [质量洞察说明](docs/quality-insights.md)
+- [界面与创新功能升级说明](docs/ui-upgrade.md)
 - [界面截图](docs/screenshots/)
 
 ## 目录结构
