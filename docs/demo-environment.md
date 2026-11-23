@@ -15,6 +15,7 @@
 
 | 文件 | 作用 |
 |---|---|
+| 桌面“师生共评作业管理平台” | 一键启动并自动打开网页 |
 | `启动演示.cmd` | 启动服务并自动打开浏览器 |
 | `停止演示.cmd` | 停止当前演示服务 |
 | `检查演示状态.cmd` | 检查服务和健康状态 |
@@ -23,6 +24,13 @@
 
 ```text
 http://localhost:8080
+```
+
+如果桌面快捷方式被删除，可重新创建：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File ".\scripts\create-desktop-shortcut.ps1"
 ```
 
 ## 演示账号
