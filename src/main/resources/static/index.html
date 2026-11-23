@@ -354,6 +354,120 @@
                     </article>
                 </section>
 
+                <section v-if="active === 'credibility'">
+                    <div class="page-heading">
+                        <div>
+                            <p class="eyebrow">REVIEW CREDIBILITY ENGINE</p>
+                            <h2>互评可信度引擎</h2>
+                            <p class="page-subtitle">把互评记录构造成关系网络，利用偏差统计与双向关系检测辅助教师判断评分可信程度。</p>
+                        </div>
+                        <button class="secondary" @click="loadCredibility">重新计算</button>
+                    </div>
+                    <div class="insight-control panel">
+                        <div>
+                            <span class="control-label">分析对象</span>
+                            <select v-model.number="selectedCredibilityAssignmentId" @change="selectCredibilityAssignment">
+                                <option v-for="item in assignments" :key="item.id" :value="item.id">{{ item.courseName }} · {{ item.title }}</option>
+                            </select>
+                        </div>
+                        <div class="insight-note"><span class="spark-mark">◉</span><span>本地计算 · 可解释 · 不改原始成绩</span></div>
+                        <button v-if="credibility" class="secondary small" @click="exportCredibility">导出可信度报告</button>
+                    </div>
+                    <div v-if="credibility" class="credibility-dashboard">
+                        <article class="credibility-hero">
+                            <div class="fairness-ring" :style="{background: 'conic-gradient(#e2bf70 ' + (credibility.fairnessIndex * 3.6) + 'deg, rgba(255,255,255,.12) 0deg)'}">
+                                <div><strong>{{ credibility.fairnessIndex }}</strong><span>公平性指数</span></div>
+                            </div>
+                            <div class="credibility-intro">
+                                <span class="panel-kicker">TRUST SNAPSHOT</span>
+                                <h3>这批互评结果是否值得相信？</h3>
+                                <p>系统同时检查评分一致程度、任务完成情况、双向互评关系和评审人偏差。综合结果用于辅助教师复核，不替代教师判断。</p>
+                                <div class="engine-tags">
+                                    <span>关系图建模</span><span>偏差统计</span><span>双向检测</span><span>置信区间</span>
+                                </div>
+                            </div>
+                        </article>
+                        <div class="credibility-stats">
+                            <article><span>整体评分一致率</span><strong>{{ credibility.agreementRate }}%</strong><small>组内评分波动的反向指标</small></article>
+                            <article><span>双向互评关系</span><strong>{{ credibility.reciprocalPairCount }}</strong><small>A 评 B，同时 B 评 A</small></article>
+                            <article><span>可疑评审人</span><strong>{{ credibility.suspiciousReviewerCount }}</strong><small>可信度低于 65 分</small></article>
+                            <article><span>平均可信度</span><strong>{{ averageConfidence }}%</strong><small>基于评审数量与分数波动</small></article>
+                        </div>
+                        <div class="credibility-main-grid">
+                            <article class="panel network-panel">
+                                <div class="panel-heading">
+                                    <div><span class="panel-kicker">REVIEW NETWORK</span><h3>评审关系网络</h3></div>
+                                    <span class="soft-badge">箭头：评审人 → 作者</span>
+                                </div>
+                                <svg class="network-chart" viewBox="0 0 600 400" role="img" aria-label="互评关系网络图">
+                                    <defs>
+                                        <marker id="edgeArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#aac4ca"></path>
+                                        </marker>
+                                        <marker id="riskArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#bd5b58"></path>
+                                        </marker>
+                                    </defs>
+                                    <line v-for="edge in credibilityEdges" :key="'edge-'+edge.index"
+                                          :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2"
+                                          class="network-edge" :class="{reciprocal: edge.reciprocal}"
+                                          :marker-end="edge.reciprocal ? 'url(#riskArrow)' : 'url(#edgeArrow)'"></line>
+                                    <g v-for="node in credibilityNodes" :key="'node-'+node.id">
+                                        <circle :cx="node.x" :cy="node.y" r="22" class="network-node"></circle>
+                                        <text :x="node.x" :y="node.y + 3" text-anchor="middle" class="network-node-label">{{ node.label }}</text>
+                                        <text :x="node.x" :y="node.y + 36" text-anchor="middle" class="network-person-label">{{ node.name }}</text>
+                                    </g>
+                                </svg>
+                                <div class="network-legend"><span><i class="line-normal"></i>普通评审</span><span><i class="line-risk"></i>双向互评</span></div>
+                            </article>
+                            <article class="panel reliability-panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">REVIEWER TRUST</span><h3>评审人可信度</h3></div><span class="soft-badge">越低越需复核</span></div>
+                                <div v-if="!credibility.reviewers.length" class="empty">暂无评审记录</div>
+                                <div v-for="reviewer in credibility.reviewers" :key="reviewer.reviewerId" class="reviewer-row">
+                                    <div class="reviewer-top">
+                                        <div><strong>{{ reviewer.reviewerName }}</strong><small>{{ reviewer.reviewCount }} 次评审 · {{ reviewer.biasLabel }}</small></div>
+                                        <span class="reliability-pill" :class="reliabilityClass(reviewer.reliabilityLevel)">{{ reviewer.reliabilityScore }}</span>
+                                    </div>
+                                    <div class="reliability-track"><i :style="{width: reviewer.reliabilityScore + '%'}"></i></div>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="grid-2 credibility-lists">
+                            <article class="panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">RECIPROCAL REVIEW</span><h3>双向互评关系</h3></div><span class="count-badge">{{ credibility.reciprocalPairs.length }} 组</span></div>
+                                <div v-if="!credibility.reciprocalPairs.length" class="empty">当前没有检测到 A↔B 双向互评</div>
+                                <div v-for="pair in credibility.reciprocalPairs" :key="pair.firstReviewerId+'-'+pair.secondReviewerId" class="reciprocal-row">
+                                    <div><strong>{{ pair.firstReviewerName }}</strong><span>评</span><strong>{{ pair.secondReviewerName }}</strong></div>
+                                    <div class="reciprocal-scores"><span>{{ pair.firstScore }}</span><b>↔</b><span>{{ pair.secondScore }}</span></div>
+                                    <span class="risk-pill risk-high">{{ pair.riskPercent }}% 关注</span>
+                                </div>
+                                <div class="audit-method">
+                                    <div class="method-head"><span>HOW IT WORKS</span><strong>结论从哪里来</strong></div>
+                                    <div class="method-steps">
+                                        <div><b>01</b><span>关系图建模</span><small>{{ credibility.reviewEdges.length }} 条“评审人 → 作者”有向边</small></div>
+                                        <div><b>02</b><span>稳健偏差</span><small>以班级中位数为基准，识别系统性偏宽或偏严</small></div>
+                                        <div><b>03</b><span>循环检测</span><small>定位 A 评 B 且 B 评 A 的可疑双向关系</small></div>
+                                        <div><b>04</b><span>区间估计</span><small>按 1.96 × σ / √n 给出近似 95% 置信区间</small></div>
+                                    </div>
+                                </div>
+                            </article>
+                            <article class="panel">
+                                <div class="panel-heading"><div><span class="panel-kicker">CONFIDENCE INTERVAL</span><h3>互评分置信区间</h3></div><span class="soft-badge">近似 95%</span></div>
+                                <div v-for="grade in credibility.confidenceGrades" :key="grade.studentId" class="confidence-row">
+                                    <div class="confidence-name"><strong>{{ grade.studentName }}</strong><small>{{ grade.average }} · 可信度 {{ grade.confidencePercent }}%</small></div>
+                                    <div class="confidence-track"><i :style="confidenceStyle(grade)"></i><b :style="{left: grade.average + '%'}"></b></div>
+                                    <small>{{ grade.lowerBound }}—{{ grade.upperBound }}</small>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                    <div v-else class="panel insight-loading">
+                        <div class="skeleton-line wide"></div>
+                        <div class="skeleton-line"></div>
+                        <button class="primary" @click="loadCredibility">开始计算</button>
+                    </div>
+                </section>
+
                 <section v-if="active === 'insights'">
                     <div class="page-heading">
                         <div>

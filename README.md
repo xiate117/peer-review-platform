@@ -69,7 +69,8 @@ docker compose up --build
 8. 学生个人成绩与反馈；
 9. 提交率、互评完成率、覆盖率和分数分布；
 10. 可解释的互评质量洞察，包括评分离群、短评语、学生风险和材料相似复核；
-11. 站内通知、业务事件和操作审计。
+11. 互评可信度引擎，包括关系图建模、评审人宽严偏差、双向互评检测和置信区间；
+12. 站内通知、业务事件和操作审计。
 
 ## 验证命令
 
@@ -96,6 +97,7 @@ docker compose up --build
 - [部署与运维](docs/deployment.md)
 - [项目总结](docs/project-summary.md)
 - [质量洞察说明](docs/quality-insights.md)
+- [互评可信度引擎设计](docs/credibility-engine.md)
 - [界面与创新功能升级说明](docs/ui-upgrade.md)
 - [界面截图](docs/screenshots/)
 

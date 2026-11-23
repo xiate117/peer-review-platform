@@ -52,6 +52,8 @@
                 dashboard: null,
                 insight: null,
                 selectedInsightAssignmentId: null,
+                credibility: null,
+                selectedCredibilityAssignmentId: null,
                 feedback: null,
                 notifications: [],
                 unreadCount: 0,
@@ -108,6 +110,7 @@
                 } else if (role === 'TEACHER') {
                     items.push({ key: 'submissions', label: '提交管理', icon: '↥' });
                     items.push({ key: 'grades', label: '终评发布', icon: '◎' });
+                    items.push({ key: 'credibility', label: '可信互评', icon: '◉' });
                     items.push({ key: 'insights', label: '质量洞察', icon: '✦' });
                     items.push({ key: 'reports', label: '过程数据', icon: '▥' });
                 } else if (role === 'ADMIN') {
@@ -160,6 +163,53 @@
             radarPolygon() {
                 if (!this.insight?.rubricDimensions?.length) return '';
                 return this.radarAxes.map(axis => `${axis.pointX},${axis.pointY}`).join(' ');
+            },
+            credibilityNodes() {
+                if (!this.credibility?.reviewEdges?.length) return [];
+                const users = new Map();
+                this.credibility.reviewEdges.forEach(edge => {
+                    if (!users.has(edge.reviewerId)) {
+                        users.set(edge.reviewerId, { id: edge.reviewerId, name: edge.reviewerName });
+                    }
+                    if (!users.has(edge.authorId)) {
+                        users.set(edge.authorId, { id: edge.authorId, name: edge.authorName });
+                    }
+                });
+                const list = Array.from(users.values());
+                const centerX = 300;
+                const centerY = 200;
+                const radius = 142;
+                return list.map((user, index) => {
+                    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / list.length;
+                    const number = user.name.match(/\d+$/);
+                    return {
+                        ...user,
+                        x: centerX + Math.cos(angle) * radius,
+                        y: centerY + Math.sin(angle) * radius,
+                        label: number ? number[0] : user.name.slice(-2)
+                    };
+                });
+            },
+            credibilityEdges() {
+                if (!this.credibility?.reviewEdges?.length || !this.credibilityNodes.length) return [];
+                const nodes = new Map(this.credibilityNodes.map(node => [node.id, node]));
+                return this.credibility.reviewEdges.map((edge, index) => {
+                    const reviewer = nodes.get(edge.reviewerId);
+                    const author = nodes.get(edge.authorId);
+                    return {
+                        ...edge,
+                        index,
+                        x1: reviewer.x,
+                        y1: reviewer.y,
+                        x2: author.x,
+                        y2: author.y
+                    };
+                });
+            },
+            averageConfidence() {
+                if (!this.credibility?.confidenceGrades?.length) return 0;
+                const sum = this.credibility.confidenceGrades.reduce((total, item) => total + item.confidencePercent, 0);
+                return Math.round(sum / this.credibility.confidenceGrades.length);
             }
         },
         async mounted() {
@@ -269,6 +319,7 @@
                     if (key === 'audit') await this.loadAudit();
                     if (key === 'reports' && this.currentUser.role === 'TEACHER') await this.loadDashboard();
                     if (key === 'insights' && this.currentUser.role === 'TEACHER') await this.loadInsights();
+                    if (key === 'credibility' && this.currentUser.role === 'TEACHER') await this.loadCredibility();
                     if (key === 'submissions') await this.loadSubmissions();
                 } catch (error) {
                     this.showError(error.message);
@@ -292,6 +343,12 @@
                         || this.assignments.find(item => item.status === 'REVIEWING')
                         || this.assignments[0];
                     this.selectedInsightAssignmentId = preferredInsight.id;
+                }
+                if (!this.selectedCredibilityAssignmentId && this.assignments.length) {
+                    const preferredCredibility = this.assignments.find(item => item.status === 'GRADING')
+                        || this.assignments.find(item => item.status === 'REVIEWING')
+                        || this.assignments[0];
+                    this.selectedCredibilityAssignmentId = preferredCredibility.id;
                 }
             },
             async loadNotifications() {
@@ -378,7 +435,9 @@
             async selectAssignment(item) {
                 this.selectedAssignment = item;
                 this.selectedInsightAssignmentId = item.id;
+                this.selectedCredibilityAssignmentId = item.id;
                 this.insight = null;
+                this.credibility = null;
                 await this.loadSubmissions();
             },
             async loadSubmissions() {
@@ -579,6 +638,79 @@
                 if (item) this.selectedAssignment = item;
                 await this.loadInsights();
             },
+            async loadCredibility() {
+                if (this.currentUser.role !== 'TEACHER') return;
+                if (!this.selectedCredibilityAssignmentId && this.selectedAssignment) {
+                    this.selectedCredibilityAssignmentId = this.selectedAssignment.id;
+                }
+                if (!this.selectedCredibilityAssignmentId && this.assignments.length) {
+                    this.selectedCredibilityAssignmentId = this.assignments[0].id;
+                }
+                if (!this.selectedCredibilityAssignmentId) {
+                    this.showError('请先选择要分析的作业');
+                    return;
+                }
+                try {
+                    this.credibility = await this.request(
+                        '/api/assignments/' + this.selectedCredibilityAssignmentId + '/credibility'
+                    );
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            },
+            async selectCredibilityAssignment() {
+                const item = this.assignments.find(assignment => assignment.id === this.selectedCredibilityAssignmentId);
+                if (item) this.selectedAssignment = item;
+                await this.loadCredibility();
+            },
+            exportCredibility() {
+                if (!this.credibility) return;
+                const lines = [
+                    '师生共评作业管理平台 - 互评可信度报告',
+                    '作业：' + (this.selectedAssignment ? this.selectedAssignment.title : ''),
+                    '生成时间：' + this.formatDate(this.credibility.calculatedAt),
+                    '',
+                    '公平性指数：' + this.credibility.fairnessIndex,
+                    '整体一致率：' + this.credibility.agreementRate,
+                    '双向互评关系：' + this.credibility.reciprocalPairCount,
+                    '可疑评审人：' + this.credibility.suspiciousReviewerCount,
+                    '',
+                    '评审人可信度：'
+                ];
+                this.credibility.reviewers.forEach(item => lines.push(
+                    '- ' + item.reviewerName + '：' + item.reliabilityScore + ' 分，' + item.biasLabel
+                ));
+                lines.push('', '学生互评分置信区间：');
+                this.credibility.confidenceGrades.forEach(item => lines.push(
+                    '- ' + item.studentName + '：' + item.average + '（' + item.lowerBound + '—' + item.upperBound + '）'
+                ));
+                this.downloadText(lines.join('\n'), 'credibility-' + this.selectedCredibilityAssignmentId + '.txt');
+            },
+            confidenceStyle(item) {
+                return {
+                    left: Number(item.lowerBound) + '%',
+                    width: Math.max(2, Number(item.upperBound) - Number(item.lowerBound)) + '%'
+                };
+            },
+            reliabilityClass(level) {
+                return {
+                    '可信': 'reliable',
+                    '需关注': 'attention',
+                    '高风险': 'unreliable'
+                }[level] || 'attention';
+            },
+            downloadText(content, filename) {
+                const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                this.showSuccess('分析报告已导出');
+            },
             exportInsights() {
                 if (!this.insight) return;
                 const lines = [
@@ -597,16 +729,7 @@
                 this.insight.signals.forEach(item => lines.push('- [' + item.severity + '] ' + item.title + '：' + item.detail));
                 lines.push('', '学生风险：');
                 this.insight.riskStudents.forEach(item => lines.push('- ' + item.studentName + '：' + item.riskScore + ' 分，' + item.reasons.join('、')));
-                const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'quality-insights-' + this.selectedInsightAssignmentId + '.txt';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                URL.revokeObjectURL(url);
-                this.showSuccess('质量分析摘要已导出');
+                this.downloadText(lines.join('\n'), 'quality-insights-' + this.selectedInsightAssignmentId + '.txt');
             },
             radarPointString(level) {
                 if (!this.insight?.rubricDimensions?.length) return '';

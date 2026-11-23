@@ -41,6 +41,7 @@ Authorization: Bearer <token>
 | GET | `/api/grades/my` | 学生 | 本人已发布成绩 |
 | GET | `/api/grades/{assignmentId}/feedback` | 学生 | 本人匿名互评摘要 |
 | GET | `/api/assignments/{id}/dashboard` | 负责教师 | KPI 与分数分布 |
+| GET | `/api/assignments/{id}/credibility` | 负责教师 | 互评可信度、关系图与置信区间 |
 | GET | `/api/assignments/{id}/export.csv` | 负责教师 | 导出成绩 |
 | GET | `/api/notifications` | 登录用户 | 通知列表 |
 | POST | `/api/notifications/{id}/read` | 通知所有者 | 标为已读 |
@@ -55,6 +56,47 @@ curl -X POST http://localhost:8080/api/auth/login \
 ```
 
 响应中的 `token` 放入后续请求的 `Authorization` 头。
+
+## 互评可信度响应示例
+
+`GET /api/assignments/{id}/credibility` 只允许该课程的负责教师访问。学生和其他教师返回 403。
+
+```json
+{
+  "fairnessIndex": 80.9,
+  "agreementRate": 78.13,
+  "reciprocalPairCount": 1,
+  "suspiciousReviewerCount": 2,
+  "reviewers": [
+    {
+      "reviewerId": 4,
+      "reviewerName": "学生01",
+      "reviewCount": 3,
+      "meanDeviation": 24.00,
+      "signedBias": -24.00,
+      "reliabilityScore": 12,
+      "biasLabel": "偏严格",
+      "reliabilityLevel": "高风险"
+    }
+  ],
+  "reciprocalPairs": [],
+  "confidenceGrades": [
+    {
+      "studentId": 4,
+      "studentName": "学生01",
+      "average": 89.50,
+      "lowerBound": 78.72,
+      "upperBound": 100.00,
+      "confidencePercent": 67,
+      "reviewCount": 2
+    }
+  ],
+  "reviewEdges": [],
+  "calculatedAt": "2026-11-23T18:12:00"
+}
+```
+
+该接口只提供复核线索，不修改原始成绩，也不会自动处理学生。
 
 ## 统一错误结构
 

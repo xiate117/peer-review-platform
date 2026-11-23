@@ -136,16 +136,16 @@ public class DataInitializer implements CommandLineRunner {
         // This assignment is ready for the grading demonstration.
         for (int i = 0; i < reviewSubmissions.size(); i++) {
             Submission submission = reviewSubmissions.get(i);
-            int currentGroup = i / 3;
             int[] reviewTotals = {84, 84};
-            if (i == 5) {
-                reviewTotals[0] = 60;
-            }
-            if (i == 8) {
-                reviewTotals[1] = 95;
-            }
             for (int offset = 1; offset <= 2; offset++) {
-                int reviewerIndex = ((currentGroup + offset) % 4) * 3 + (i % 3);
+                int reviewerIndex;
+                if (i == 0 && offset == 1) {
+                    reviewerIndex = 3;
+                } else if (i == 3 && offset == 1) {
+                    reviewerIndex = 0;
+                } else {
+                    reviewerIndex = (i + offset * 2) % students.size();
+                }
                 ReviewTask task = new ReviewTask();
                 task.setAssignment(reviewDemo);
                 task.setSubmission(submission);
@@ -157,9 +157,14 @@ public class DataInitializer implements CommandLineRunner {
                 ReviewRecord record = new ReviewRecord();
                 record.setTask(task);
                 int total = reviewTotals[offset - 1];
+                if (reviewerIndex == 0) {
+                    total = 60;
+                } else if (reviewerIndex == 3) {
+                    total = 95;
+                }
                 record.setScoresJson(scoresJson(total));
                 record.setTotalScore(java.math.BigDecimal.valueOf(total).setScale(2));
-                record.setComment(i == 5 && offset == 1
+                record.setComment((i == 5 && offset == 1) || reviewerIndex == 0
                         ? "很好"
                         : "匿名评审：需求内容完整，用户角色和流程较清楚，建议进一步补充异常流程与验收数据。");
                 record.setSubmittedAt(now.minusHours(4));
@@ -169,7 +174,11 @@ public class DataInitializer implements CommandLineRunner {
             grade.setAssignment(reviewDemo);
             grade.setStudent(submission.getStudent());
             grade.setTeacherScore(java.math.BigDecimal.valueOf(80).setScale(2));
-            java.math.BigDecimal peerAverage = java.math.BigDecimal.valueOf(reviewTotals[0] + reviewTotals[1])
+            int firstTotal = reviewerIndexForSubmission(i, 1, students.size()) == 0 ? 60
+                    : reviewerIndexForSubmission(i, 1, students.size()) == 3 ? 95 : reviewTotals[0];
+            int secondTotal = reviewerIndexForSubmission(i, 2, students.size()) == 0 ? 60
+                    : reviewerIndexForSubmission(i, 2, students.size()) == 3 ? 95 : reviewTotals[1];
+            java.math.BigDecimal peerAverage = java.math.BigDecimal.valueOf(firstTotal + secondTotal)
                     .divide(java.math.BigDecimal.valueOf(2), 2, java.math.RoundingMode.HALF_UP);
             grade.setPeerAverage(peerAverage);
             grade.setFinalScore(java.math.BigDecimal.valueOf(80)
@@ -254,5 +263,15 @@ public class DataInitializer implements CommandLineRunner {
                 technical,
                 expression
         );
+    }
+
+    private int reviewerIndexForSubmission(int submissionIndex, int offset, int studentCount) {
+        if (submissionIndex == 0 && offset == 1) {
+            return 3;
+        }
+        if (submissionIndex == 3 && offset == 1) {
+            return 0;
+        }
+        return (submissionIndex + offset * 2) % studentCount;
     }
 }

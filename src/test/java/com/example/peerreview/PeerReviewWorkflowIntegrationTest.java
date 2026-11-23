@@ -177,6 +177,14 @@ class PeerReviewWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.classPeerAverage").value(84.0))
                 .andExpect(jsonPath("$.rubricDimensions.length()").value(4))
                 .andExpect(jsonPath("$.similarPairCount").value(5));
+        mockMvc.perform(get("/api/assignments/{id}/credibility", assignmentId)
+                        .header("Authorization", bearer(teacherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewers.length()").value(5))
+                .andExpect(jsonPath("$.confidenceGrades.length()").value(6))
+                .andExpect(jsonPath("$.reviewEdges.length()").value(12))
+                .andExpect(jsonPath("$.reciprocalPairCount").isNumber())
+                .andExpect(jsonPath("$.fairnessIndex").isNumber());
 
         mockMvc.perform(get("/api/assignments/{id}/dashboard", assignmentId)
                         .header("Authorization", bearer(teacherToken)))
@@ -212,6 +220,9 @@ class PeerReviewWorkflowIntegrationTest {
 
         String studentToken = login("student_test_1", "student123");
         mockMvc.perform(get("/api/assignments/{id}/insights", assignmentId)
+                        .header("Authorization", bearer(studentToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/assignments/{id}/credibility", assignmentId)
                         .header("Authorization", bearer(studentToken)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/grades/my").header("Authorization", bearer(studentToken)))

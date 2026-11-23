@@ -18,16 +18,21 @@
 | `adminAccountNotificationUpdateAndExportEndpointsAreCovered` | 账号、通知、更新、CSV | 通过 |
 | `accountLocksAfterFiveFailedLogins` | 连续失败锁定与正确密码仍被拒绝 | 通过 |
 | 质量洞察端点覆盖 | 维度均值、学生风险、相似材料、学生越权 | 通过 |
+| `CredibilityServiceTest.detectsReciprocalReviewsBiasAndConfidenceIntervals` | 双向互评、宽严偏差、可疑评审人、置信区间 | 通过 |
+| `CredibilityServiceTest.returnsZeroFairnessWhenNoReviewRecordsExist` | 无互评记录时空结果和公平性下限 | 通过 |
+| `CredibilityServiceTest.lowersConfidenceForSingleReviewSample` | 单条互评样本的置信度降级 | 通过 |
 
-汇总：5 个测试，0 失败，0 错误。
+汇总：8 个测试，0 失败，0 错误。
 
 ## 3. 覆盖率
 
 测试使用 JaCoCo 采集：
 
-- 核心代码行覆盖率：**82.64%**
-- 行覆盖：995
-- 未覆盖：209
+- 全项目行覆盖率：**75.65%**
+- 行覆盖：1249
+- 未覆盖：402
+- `CredibilityService` 行覆盖率：**99.45%**（180/181）
+- JaCoCo 75% 行覆盖率门禁：**通过**
 
 统计排除了自动生成的 DTO、JPA 实体访问器、Repository 接口、配置类以及测试初始化数据。统计命令与报告位置见 `docs/development-test.md`。
 
@@ -41,6 +46,8 @@
 | BUG-04 | CORS Bean 与 MVC Introspector 冲突 | 中 | 使用 `@Qualifier` 精确注入 |
 | BUG-05 | 原始项目账号多表、明文密码和字符串关联 | 高 | 统一用户、BCrypt、主外键和 JWT 风格 Token |
 | BUG-06 | 登录失败计数随业务异常回滚，无法触发锁定 | 高 | 登录事务对业务异常不执行回滚，并增加锁定回归测试 |
+| BUG-07 | 演示数据按旧分组公式生成任务，出现自评和重复评审 | 高 | 改为无自评的循环配对，保留一组可控双向互评 |
+| BUG-08 | 可信度初版用同组均值做基准，会误伤给出中位分的正常评审人 | 中 | 改用班级中位数作为稳健基准，并增加算法回归测试 |
 
 ## 5. 尚未完成的验证
 

@@ -260,6 +260,64 @@ public final class ApiModels {
     ) {
     }
 
+    public record ReviewerReliabilityView(
+            Long reviewerId,
+            String reviewerName,
+            int reviewCount,
+            BigDecimal meanDeviation,
+            BigDecimal signedBias,
+            int reliabilityScore,
+            String biasLabel,
+            String reliabilityLevel
+    ) {
+    }
+
+    public record ReviewGraphEdge(
+            Long reviewerId,
+            String reviewerName,
+            Long authorId,
+            String authorName,
+            Long submissionId,
+            BigDecimal score,
+            boolean reciprocal
+    ) {
+    }
+
+    public record ReciprocalPairView(
+            Long firstReviewerId,
+            String firstReviewerName,
+            Long secondReviewerId,
+            String secondReviewerName,
+            BigDecimal firstScore,
+            BigDecimal secondScore,
+            int riskPercent
+    ) {
+    }
+
+    public record ConfidenceGradeView(
+            Long studentId,
+            String studentName,
+            BigDecimal average,
+            BigDecimal lowerBound,
+            BigDecimal upperBound,
+            int confidencePercent,
+            int reviewCount
+    ) {
+    }
+
+    public record CredibilityInsightView(
+            BigDecimal fairnessIndex,
+            BigDecimal agreementRate,
+            int reciprocalPairCount,
+            int suspiciousReviewerCount,
+            List<ReviewerReliabilityView> reviewers,
+            List<ReciprocalPairView> reciprocalPairs,
+            List<ConfidenceGradeView> confidenceGrades,
+            List<ReviewGraphEdge> reviewEdges,
+            LocalDateTime calculatedAt
+    ) {
+    }
+
     public record NotificationView(
             Long id,
             String type,

@@ -3,8 +3,10 @@ package com.example.peerreview.api;
 import com.example.peerreview.api.ApiModels.AuditView;
 import com.example.peerreview.api.ApiModels.DashboardView;
 import com.example.peerreview.api.ApiModels.AssignmentInsights;
+import com.example.peerreview.api.ApiModels.CredibilityInsightView;
 import com.example.peerreview.service.ReportService;
 import com.example.peerreview.service.InsightService;
+import com.example.peerreview.service.CredibilityService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -21,10 +23,16 @@ public class ReportController {
 
     private final ReportService service;
     private final InsightService insightService;
+    private final CredibilityService credibilityService;
 
-    public ReportController(ReportService service, InsightService insightService) {
+    public ReportController(
+            ReportService service,
+            InsightService insightService,
+            CredibilityService credibilityService
+    ) {
         this.service = service;
         this.insightService = insightService;
+        this.credibilityService = credibilityService;
     }
 
     @GetMapping("/assignments/{assignmentId}/dashboard")
@@ -37,6 +45,12 @@ public class ReportController {
     @PreAuthorize("hasRole('TEACHER')")
     public AssignmentInsights insights(@PathVariable Long assignmentId) {
         return insightService.analyze(assignmentId);
+    }
+
+    @GetMapping("/assignments/{assignmentId}/credibility")
+    @PreAuthorize("hasRole('TEACHER')")
+    public CredibilityInsightView credibility(@PathVariable Long assignmentId) {
+        return credibilityService.analyze(assignmentId);
     }
 
     @GetMapping("/assignments/{assignmentId}/export.csv")
