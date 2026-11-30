@@ -303,17 +303,7 @@ public class AiGradingService {
         List<String> matched = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         for (Map.Entry<String, String> term : EVIDENCE_TERMS.entrySet()) {
-            if (containsAny(content, term.getKey(), switch (term.getKey()) {
-                case "user-role" -> "用户、角色、买家、卖家、管理员、学生、教师";
-                case "process" -> "流程、步骤";
-                case "acceptance" -> "验收、标准";
-                case "exception" -> "异常、失败";
-                case "data" -> "数据、字段";
-                case "interface" -> "接口、API";
-                case "permission" -> "权限、越权";
-                case "test" -> "测试、验证";
-                default -> term.getKey();
-            })) {
+            if (containsAny(content, term.getKey(), evidenceAliases(term.getKey()))) {
                 matched.add(term.getValue());
             } else {
                 missing.add(term.getValue());
@@ -370,6 +360,20 @@ public class AiGradingService {
                 raw,
                 notice
         );
+    }
+
+    private String evidenceAliases(String key) {
+        return switch (key) {
+            case "user-role" -> "用户、角色、买家、卖家、管理员、学生、教师";
+            case "process" -> "流程、步骤";
+            case "acceptance" -> "验收、标准";
+            case "exception" -> "异常、失败";
+            case "data" -> "数据、字段";
+            case "interface" -> "接口、API";
+            case "permission" -> "权限、越权";
+            case "test" -> "测试、验证";
+            default -> key;
+        };
     }
 
     private boolean remoteConfigured() {
