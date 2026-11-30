@@ -1,3 +1,8 @@
+param(
+    [ValidateSet("Desktop", "Mobile")]
+    [string]$Mode = "Desktop"
+)
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -20,8 +25,9 @@ function Test-DemoHealth {
 }
 
 function Open-DemoBrowser {
-    Start-Process $appUrl
-    Write-Host "Demo is ready: $appUrl"
+    $targetUrl = if ($Mode -eq "Mobile") { "$appUrl/m" } else { $appUrl }
+    Start-Process $targetUrl
+    Write-Host "Demo is ready: $targetUrl"
     Write-Host "Teacher: teacher1 / 123456"
     Write-Host "Student: student01 / 123456"
     Write-Host "Admin:   admin / admin123"
