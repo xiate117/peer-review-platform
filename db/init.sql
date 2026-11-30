@@ -143,6 +143,34 @@ CREATE TABLE IF NOT EXISTS final_grade (
     CONSTRAINT fk_grade_student FOREIGN KEY (student_id) REFERENCES app_user (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS ai_grade_suggestion (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    assignment_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    submission_id BIGINT NOT NULL,
+    generated_by BIGINT NOT NULL,
+    provider VARCHAR(40) NOT NULL,
+    model_name VARCHAR(80) NOT NULL,
+    prompt_version VARCHAR(40) NOT NULL,
+    suggested_teacher_score DECIMAL(5,2) NOT NULL,
+    confidence_percent INT NOT NULL,
+    summary LONGTEXT NOT NULL,
+    strengths_json LONGTEXT NOT NULL,
+    concerns_json LONGTEXT NOT NULL,
+    evidence_json LONGTEXT NOT NULL,
+    rubric_json LONGTEXT NOT NULL,
+    raw_response LONGTEXT,
+    notice VARCHAR(500) NOT NULL,
+    accepted_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_ai_grade_assignment_student (assignment_id, student_id, created_at),
+    CONSTRAINT fk_ai_grade_assignment FOREIGN KEY (assignment_id) REFERENCES assignment (id),
+    CONSTRAINT fk_ai_grade_student FOREIGN KEY (student_id) REFERENCES app_user (id),
+    CONSTRAINT fk_ai_grade_submission FOREIGN KEY (submission_id) REFERENCES submission (id),
+    CONSTRAINT fk_ai_grade_generated_by FOREIGN KEY (generated_by) REFERENCES app_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS notification (
     id BIGINT NOT NULL AUTO_INCREMENT,
     user_id BIGINT NOT NULL,

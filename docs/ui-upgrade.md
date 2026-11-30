@@ -96,3 +96,19 @@ GET /api/assignments/{assignmentId}/credibility
 截图：[`screenshots/credibility-engine.png`](screenshots/credibility-engine.png)
 
 边界：双向互评和低可信度只表示需要复核，不自动认定串通，也不修改任何原始成绩。
+
+## 7. 新增功能：AI辅助评分
+
+教师终评页增加“AI辅助”按钮。点击后展示：
+
+- 建议教师分和置信度；
+- 材料摘要；
+- 材料优点、待复核问题和提交原文证据；
+- 各评分维度建议；
+- 外部模型或本地演示模式的明确标识。
+
+教师点击“采用建议并填入”后，仅把评分和摘要填入尚未保存的表单；仍要人工检查、保存并统一发布。模型建议保存在 `ai_grade_suggestion` 表，生成和采用动作写入审计日志。
+
+配置和边界见 [`ai-grading.md`](ai-grading.md)。
+
+截图：[`screenshots/ai-grading.png`](screenshots/ai-grading.png)

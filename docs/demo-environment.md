@@ -78,6 +78,20 @@ $env:JAVA_HOME='C:\Users\18238\Documents\Codex\2026-11-04\xiqo\work\tools\temuri
 
 然后重新运行启动脚本。
 
+## AI 辅助评分配置
+
+默认 `AI_MODE=demo`，页面会标注“本地演示基线”，不需要 API 密钥。接入真实 OpenAI 兼容服务时，在启动前设置：
+
+```powershell
+$env:AI_MODE='remote'
+$env:AI_BASE_URL='https://api.openai.com/v1'
+$env:AI_API_KEY='你的API密钥'
+$env:AI_MODEL='你的模型名称'
+.\启动演示.cmd
+```
+
+模型密钥不会写入项目文件。教师采用AI建议后仍需手工保存成绩；模型失败且启用回退时，系统会显示明确提示。
+
 ## MySQL / Docker 模式
 
 课程验收如果要求连接 MySQL，可在安装 Docker Desktop 后进入项目目录执行：

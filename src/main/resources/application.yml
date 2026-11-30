@@ -51,3 +51,10 @@ app:
   token-hours: 12
   cors-origin: ${APP_CORS_ORIGIN:http://localhost:8080}
   seed-demo: ${APP_SEED_DEMO:true}
+  ai:
+    mode: ${AI_MODE:demo}
+    base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gpt-4.1-mini}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:25}
+    fallback-enabled: ${AI_FALLBACK_ENABLED:true}

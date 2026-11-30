@@ -37,6 +37,9 @@ Authorization: Bearer <token>
 | POST | `/api/review-tasks/{id}/submit` | 任务所属学生 | 正式互评 |
 | GET | `/api/assignments/{id}/grade-workbench` | 负责教师 | 终评复核 |
 | POST | `/api/assignments/{id}/grades` | 负责教师 | 保存终评 |
+| POST | `/api/assignments/{id}/ai-grading/{studentId}` | 负责教师 | 生成AI评分建议 |
+| GET | `/api/assignments/{id}/ai-grading` | 负责教师 | 查询每位学生最新AI建议 |
+| POST | `/api/ai-grading/{suggestionId}/accept` | 负责教师 | 记录教师已采用建议 |
 | POST | `/api/assignments/{id}/publish-grades` | 负责教师 | 统一发布 |
 | GET | `/api/grades/my` | 学生 | 本人已发布成绩 |
 | GET | `/api/grades/{assignmentId}/feedback` | 学生 | 本人匿名互评摘要 |

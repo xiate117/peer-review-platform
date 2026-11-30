@@ -70,7 +70,22 @@ docker compose up --build
 9. 提交率、互评完成率、覆盖率和分数分布；
 10. 可解释的互评质量洞察，包括评分离群、短评语、学生风险和材料相似复核；
 11. 互评可信度引擎，包括关系图建模、评审人宽严偏差、双向互评检测和置信区间；
-12. 站内通知、业务事件和操作审计。
+12. AI 辅助评分，生成结构化评分建议、原文证据、分项建议和置信度，由教师确认后填入；
+13. 站内通知、业务事件和操作审计。
+
+## AI 辅助评分配置
+
+默认 `AI_MODE=demo`，使用明确标注的本地演示基线，不调用外部模型，适合离线答辩。接入 OpenAI 兼容接口时设置：
+
+```powershell
+$env:AI_MODE="remote"
+$env:AI_BASE_URL="https://api.openai.com/v1"
+$env:AI_API_KEY="你的API密钥"
+$env:AI_MODEL="你的模型名称"
+.\启动演示.cmd
+```
+
+本地 Ollama 等兼容服务可以把 `AI_BASE_URL` 指向 `http://127.0.0.1:11434/v1`。AI 只生成建议，不能保存或发布最终成绩。
 
 ## 验证命令
 
@@ -98,6 +113,7 @@ docker compose up --build
 - [项目总结](docs/project-summary.md)
 - [质量洞察说明](docs/quality-insights.md)
 - [互评可信度引擎设计](docs/credibility-engine.md)
+- [AI 辅助评分设计与配置](docs/ai-grading.md)
 - [界面与创新功能升级说明](docs/ui-upgrade.md)
 - [界面截图](docs/screenshots/)
 

@@ -47,6 +47,8 @@ Controller 不承载业务规则；Service 不依赖页面；Repository 不返�
 | 终评 | `GradeService` | 互评汇总、权重公式、发布 |
 | 报表 | `ReportService` | KPI、分数分布、CSV |
 | 质量洞察 | `InsightService` | 维度画像、评分离群、短评语、学生风险、材料相似度 |
+| 可信互评 | `CredibilityService` | 关系图、双向互评、稳健偏差、置信区间和公平性指数 |
+| AI辅助评分 | `AiGradingService` | 受控提示词、模型调用、JSON校验、失败回退和建议留痕 |
 | 通知审计 | `NotificationService`、`AuditService` | 待办、业务事件、操作审计 |
 
 ## 5. 核心数据流

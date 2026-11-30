@@ -319,10 +319,60 @@
                             <button class="secondary small" @click="loadWorkbench">加载复核列表</button>
                             <button class="primary small" @click="publishGrades">统一发布成绩</button>
                         </div>
+                        <article v-if="aiSuggestion" class="panel ai-assistant">
+                            <div class="ai-assistant-head">
+                                <div>
+                                    <span class="panel-kicker">AI GRADING COPILOT</span>
+                                    <h3>{{ aiSuggestion.studentName }} · AI辅助评分建议</h3>
+                                    <p>模型只提供证据与参考分，教师确认后才会填入评分栏。</p>
+                                </div>
+                                <span class="ai-mode-pill" :class="{remote: aiSuggestion.provider === 'REMOTE'}">
+                                    {{ aiSuggestion.provider === 'REMOTE' ? '真实模型' : '本地演示基线' }}
+                                </span>
+                            </div>
+                            <div class="ai-assistant-score">
+                                <div class="ai-score-orbit">
+                                    <strong>{{ aiSuggestion.suggestedTeacherScore }}</strong>
+                                    <span>建议教师分</span>
+                                </div>
+                                <div class="ai-score-copy">
+                                    <div class="ai-confidence">
+                                        <span>建议置信度 {{ aiSuggestion.confidencePercent }}%</span>
+                                        <div><i :style="{width: aiSuggestion.confidencePercent + '%'}"></i></div>
+                                    </div>
+                                    <p>{{ aiSuggestion.summary }}</p>
+                                    <small>{{ aiSuggestion.notice }}</small>
+                                </div>
+                            </div>
+                            <div class="ai-evidence-grid">
+                                <div>
+                                    <h4>材料优点</h4>
+                                    <ul><li v-for="item in aiSuggestion.strengths" :key="'strength-'+item">{{ item }}</li></ul>
+                                </div>
+                                <div>
+                                    <h4>待复核问题</h4>
+                                    <ul><li v-for="item in aiSuggestion.concerns" :key="'concern-'+item">{{ item }}</li></ul>
+                                </div>
+                                <div>
+                                    <h4>原文证据</h4>
+                                    <ul><li v-for="item in aiSuggestion.evidence" :key="'evidence-'+item">“{{ item }}”</li></ul>
+                                </div>
+                            </div>
+                            <div class="ai-rubric">
+                                <span>分项建议</span>
+                                <b v-for="(score, name) in aiSuggestion.rubricSuggestions" :key="'rubric-'+name">{{ name }} {{ score }}</b>
+                            </div>
+                            <div class="row-actions ai-actions">
+                                <button type="button" class="secondary" @click="closeAiSuggestion">关闭</button>
+                                <button type="button" class="primary" @click="acceptAiSuggestion">
+                                    {{ aiSuggestion.accepted ? '重新填入评分栏' : '采用建议并填入' }}
+                                </button>
+                            </div>
+                        </article>
                         <article class="panel">
                             <h3>教师复核</h3>
                             <table>
-                                <thead><tr><th>学生</th><th>有效互评</th><th>互评均分</th><th>教师分</th><th>教师评语</th><th>最终分</th><th>状态</th><th>操作</th></tr></thead>
+                                <thead><tr><th>学生</th><th>有效互评</th><th>互评均分</th><th>教师分</th><th>教师评语</th><th>最终分</th><th>状态</th><th>AI建议</th><th>操作</th></tr></thead>
                                 <tbody>
                                 <tr v-for="item in workbench" :key="item.studentId">
                                     <td>{{ item.studentName }}</td><td>{{ item.completedReviews }}</td><td>{{ item.peerAverage }}</td>
@@ -330,6 +380,16 @@
                                     <td><input class="table-input wide" v-model.trim="gradeInputs[item.studentId].comment" placeholder="反馈意见"></td>
                                     <td>{{ item.finalScore == null ? '—' : item.finalScore }}</td>
                                     <td>{{ item.status || '未评分' }}</td>
+                                    <td>
+                                        <button class="link ai-action-link"
+                                                :disabled="aiBusyStudentId === item.studentId || item.completedReviews < selectedAssignment.reviewCount"
+                                                @click="generateAiSuggestion(item)">
+                                            {{ aiBusyStudentId === item.studentId ? '分析中…' : (aiSuggestionsByStudent[item.studentId] ? '重新分析' : 'AI辅助') }}
+                                        </button>
+                                        <small v-if="aiSuggestionsByStudent[item.studentId]" class="ai-row-score">
+                                            建议 {{ aiSuggestionsByStudent[item.studentId].suggestedTeacherScore }} 分
+                                        </small>
+                                    </td>
                                     <td><button class="secondary small" @click="saveGrade(item)">保存</button></td>
                                 </tr>
                                 </tbody>

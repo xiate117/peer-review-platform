@@ -16,6 +16,10 @@ erDiagram
     REVIEW_TASK ||--o| REVIEW_RECORD : produces
     ASSIGNMENT ||--o{ FINAL_GRADE : produces
     APP_USER ||--o{ FINAL_GRADE : receives
+    ASSIGNMENT ||--o{ AI_GRADE_SUGGESTION : receives
+    SUBMISSION ||--o{ AI_GRADE_SUGGESTION : analyzed_by
+    APP_USER ||--o{ AI_GRADE_SUGGESTION : receives_suggestion
+    APP_USER ||--o{ AI_GRADE_SUGGESTION : generates
     APP_USER ||--o{ NOTIFICATION : receives
 ```
 
@@ -34,6 +38,7 @@ erDiagram
 | `review_task` | 谁评价哪份匿名提交 | 提交 + 评价人唯一 |
 | `review_record` | 分项、总分与评语 | 一个任务最多一条有效记录 |
 | `final_grade` | 教师分、互评分、最终分 | 作业 + 学生唯一 |
+| `ai_grade_suggestion` | AI建议分、置信度、证据和分项建议 | 关联作业、提交、学生和生成教师 |
 | `notification` | 站内通知 | 关联用户和业务对象 |
 | `audit_log` | 关键操作审计 | 包含追踪号、结果和来源 |
 | `business_event` | 指标采集事件 | 包含事件类型、对象与属性 |

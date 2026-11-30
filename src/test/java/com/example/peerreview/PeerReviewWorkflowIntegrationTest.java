@@ -44,6 +44,7 @@ class PeerReviewWorkflowIntegrationTest {
     @Autowired SubmissionRepository submissionRepository;
     @Autowired ReviewTaskRepository reviewTaskRepository;
     @Autowired ReviewRecordRepository reviewRecordRepository;
+    @Autowired AiGradeSuggestionRepository aiGradeSuggestionRepository;
     @Autowired FinalGradeRepository gradeRepository;
     @Autowired NotificationRepository notificationRepository;
     @Autowired AuditLogRepository auditLogRepository;
@@ -186,6 +187,33 @@ class PeerReviewWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.reciprocalPairCount").isNumber())
                 .andExpect(jsonPath("$.fairnessIndex").isNumber());
 
+        MvcResult aiResult = mockMvc.perform(post(
+                                "/api/assignments/{assignmentId}/ai-grading/{studentId}",
+                                assignmentId,
+                                students.get(0).getId()
+                        )
+                        .header("Authorization", bearer(teacherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("DEMO"))
+                .andExpect(jsonPath("$.modelName").value("local-demo-v1"))
+                .andExpect(jsonPath("$.suggestedTeacherScore").isNumber())
+                .andExpect(jsonPath("$.confidencePercent").isNumber())
+                .andExpect(jsonPath("$.rubricSuggestions").isNotEmpty())
+                .andExpect(jsonPath("$.accepted").value(false))
+                .andReturn();
+        long aiSuggestionId = body(aiResult).get("id").asLong();
+
+        mockMvc.perform(get("/api/assignments/{id}/ai-grading", assignmentId)
+                        .header("Authorization", bearer(teacherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].studentId").value(students.get(0).getId()));
+        mockMvc.perform(post("/api/ai-grading/{id}/accept", aiSuggestionId)
+                        .header("Authorization", bearer(teacherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted").value(true))
+                .andExpect(jsonPath("$.acceptedAt").isNotEmpty());
+
         mockMvc.perform(get("/api/assignments/{id}/dashboard", assignmentId)
                         .header("Authorization", bearer(teacherToken)))
                 .andExpect(status().isOk())
@@ -223,6 +251,9 @@ class PeerReviewWorkflowIntegrationTest {
                         .header("Authorization", bearer(studentToken)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/assignments/{id}/credibility", assignmentId)
+                        .header("Authorization", bearer(studentToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/assignments/{id}/ai-grading/{studentId}", assignmentId, students.get(0).getId())
                         .header("Authorization", bearer(studentToken)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/grades/my").header("Authorization", bearer(studentToken)))
@@ -521,6 +552,7 @@ class PeerReviewWorkflowIntegrationTest {
     }
 
     private void clearData() {
+        aiGradeSuggestionRepository.deleteAllInBatch();
         reviewRecordRepository.deleteAllInBatch();
         reviewTaskRepository.deleteAllInBatch();
         gradeRepository.deleteAllInBatch();

@@ -318,6 +318,26 @@ public final class ApiModels {
     ) {
     }
 
+    public record AiGradeSuggestionView(
+            Long id,
+            Long studentId,
+            String studentName,
+            String provider,
+            String modelName,
+            BigDecimal suggestedTeacherScore,
+            int confidencePercent,
+            String summary,
+            List<String> strengths,
+            List<String> concerns,
+            List<String> evidence,
+            Map<String, Integer> rubricSuggestions,
+            boolean accepted,
+            LocalDateTime generatedAt,
+            LocalDateTime acceptedAt,
+            String notice
+    ) {
+    }
+
     public record NotificationView(
             Long id,
             String type,

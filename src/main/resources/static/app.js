@@ -42,6 +42,9 @@
                 reviewForm: { scores: {}, comment: '' },
                 reviewRubric: {},
                 gradeInputs: {},
+                aiSuggestions: [],
+                aiSuggestion: null,
+                aiBusyStudentId: null,
                 userForm: { username: '', displayName: '', password: '', role: 'STUDENT' },
                 courses: [],
                 assignments: [],
@@ -210,6 +213,12 @@
                 if (!this.credibility?.confidenceGrades?.length) return 0;
                 const sum = this.credibility.confidenceGrades.reduce((total, item) => total + item.confidencePercent, 0);
                 return Math.round(sum / this.credibility.confidenceGrades.length);
+            },
+            aiSuggestionsByStudent() {
+                return this.aiSuggestions.reduce((result, item) => {
+                    result[item.studentId] = item;
+                    return result;
+                }, {});
             }
         },
         async mounted() {
@@ -438,6 +447,8 @@
                 this.selectedCredibilityAssignmentId = item.id;
                 this.insight = null;
                 this.credibility = null;
+                this.aiSuggestion = null;
+                this.aiSuggestions = [];
                 await this.loadSubmissions();
             },
             async loadSubmissions() {
@@ -560,9 +571,60 @@
                         };
                     });
                     this.gradeInputs = inputs;
+                    await this.loadAiSuggestions();
                 } catch (error) {
                     this.showError(error.message);
                 }
+            },
+            async loadAiSuggestions() {
+                if (!this.selectedAssignment) return;
+                this.aiSuggestions = await this.request(
+                    '/api/assignments/' + this.selectedAssignment.id + '/ai-grading'
+                );
+            },
+            async generateAiSuggestion(item) {
+                if (!this.selectedAssignment || this.aiBusyStudentId) return;
+                this.aiBusyStudentId = item.studentId;
+                try {
+                    this.aiSuggestion = await this.request(
+                        '/api/assignments/' + this.selectedAssignment.id + '/ai-grading/' + item.studentId,
+                        { method: 'POST' }
+                    );
+                    await this.loadAiSuggestions();
+                    this.showSuccess('AI评分建议已生成，请核对证据后采用');
+                } catch (error) {
+                    this.showError(error.message);
+                } finally {
+                    this.aiBusyStudentId = null;
+                }
+            },
+            async acceptAiSuggestion() {
+                if (!this.aiSuggestion) return;
+                try {
+                    this.aiSuggestion = await this.request(
+                        '/api/ai-grading/' + this.aiSuggestion.id + '/accept',
+                        { method: 'POST' }
+                    );
+                    const input = this.gradeInputs[this.aiSuggestion.studentId];
+                    input.teacherScore = Number(this.aiSuggestion.suggestedTeacherScore);
+                    const notes = [
+                        this.aiSuggestion.summary,
+                        this.aiSuggestion.strengths.length
+                            ? '建议保留的优点：' + this.aiSuggestion.strengths.join('；')
+                            : '',
+                        this.aiSuggestion.concerns.length
+                            ? '建议复核的问题：' + this.aiSuggestion.concerns.join('；')
+                            : ''
+                    ].filter(Boolean).join('\n');
+                    input.comment = notes.slice(0, 1000);
+                    await this.loadAiSuggestions();
+                    this.showSuccess('建议已填入评分栏，请教师复核并单独保存');
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            },
+            closeAiSuggestion() {
+                this.aiSuggestion = null;
             },
             async saveGrade(item) {
                 try {

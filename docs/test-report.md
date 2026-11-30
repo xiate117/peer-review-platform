@@ -21,17 +21,22 @@
 | `CredibilityServiceTest.detectsReciprocalReviewsBiasAndConfidenceIntervals` | 双向互评、宽严偏差、可疑评审人、置信区间 | 通过 |
 | `CredibilityServiceTest.returnsZeroFairnessWhenNoReviewRecordsExist` | 无互评记录时空结果和公平性下限 | 通过 |
 | `CredibilityServiceTest.lowersConfidenceForSingleReviewSample` | 单条互评样本的置信度降级 | 通过 |
+| `AiGradingServiceTest.generatesTransparentLocalBaselineWhenNoModelIsConfigured` | 无密钥时的本地演示基线 | 通过 |
+| `AiGradingServiceTest.callsOpenAiCompatibleEndpointAndExposesStructuredEvidence` | OpenAI兼容接口、JSON解析和证据输出 | 通过 |
+| `AiGradingServiceTest.fallsBackToLocalBaselineWhenRemoteModelFails` | 模型异常自动回退 | 通过 |
+| AI建议接口集成覆盖 | 生成、查询、采用和学生越权 | 通过 |
 
-汇总：8 个测试，0 失败，0 错误。
+汇总：11 个测试，0 失败，0 错误。
 
 ## 3. 覆盖率
 
 测试使用 JaCoCo 采集：
 
-- 全项目行覆盖率：**75.65%**
-- 行覆盖：1249
-- 未覆盖：402
+- 全项目行覆盖率：**78.12%**
+- 行覆盖：1539
+- 未覆盖：431
 - `CredibilityService` 行覆盖率：**99.45%**（180/181）
+- `AiGradingService` 行覆盖率：约 **90.6%**（280/309）
 - JaCoCo 75% 行覆盖率门禁：**通过**
 
 统计排除了自动生成的 DTO、JPA 实体访问器、Repository 接口、配置类以及测试初始化数据。统计命令与报告位置见 `docs/development-test.md`。
