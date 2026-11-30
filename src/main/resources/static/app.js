@@ -1,6 +1,11 @@
 (function () {
     'use strict';
 
+    const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+    const isMobileRoute = normalizedPath === '/m' || normalizedPath === '/mobile';
+    document.documentElement.classList.toggle('mobile-route', isMobileRoute);
+    document.body.classList.toggle('mobile-route', isMobileRoute);
+
     const nowLocal = (days, hours) => {
         const date = new Date();
         date.setDate(date.getDate() + days);
@@ -317,6 +322,9 @@
             },
             async navigate(key) {
                 this.active = key;
+                if (isMobileRoute) {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                }
                 this.clearNotice();
                 try {
                     if (key === 'courses' && this.currentUser.role === 'ADMIN') {

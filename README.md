@@ -32,6 +32,7 @@
 打开：
 
 - 业务页面：<http://localhost:8080/>
+- 手机版页面：<http://localhost:8080/m>（手机与电脑连同一 Wi-Fi 时，把 `localhost` 换成电脑的局域网 IP）
 - Swagger UI：<http://localhost:8080/swagger-ui.html>
 - 健康检查：<http://localhost:8080/actuator/health>
 - H2 控制台：<http://localhost:8080/h2-console>（JDBC URL：`jdbc:h2:mem:peerreview`，用户名 `sa`）

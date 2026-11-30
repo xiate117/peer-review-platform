@@ -71,6 +71,10 @@ class PeerReviewWorkflowIntegrationTest {
 
     @Test
     void completePeerReviewGradeAndReportWorkflow() throws Exception {
+        mockMvc.perform(get("/m"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+
         String adminToken = login("admin_test", "admin123");
         String teacherToken = login("teacher_test", "teacher123");
 

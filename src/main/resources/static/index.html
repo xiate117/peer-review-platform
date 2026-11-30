@@ -79,6 +79,8 @@
                     </div>
                 </div>
                 <a class="api-link" href="/swagger-ui.html" target="_blank">API 文档</a>
+                <a class="api-link mobile-link" href="/m">手机版</a>
+                <a class="api-link mobile-desktop-link" href="/">桌面版</a>
                 <div class="user-info">
                     <span class="avatar">{{ userInitial }}</span>
                     <div><strong>{{ currentUser.displayName }}</strong><small>{{ roleLabel }}</small></div>
@@ -205,7 +207,7 @@
                         <h3>{{ selectedCourse.name }} 名单</h3>
                         <table>
                             <thead><tr><th>姓名</th><th>账号</th><th>分组</th><th>组长</th></tr></thead>
-                            <tbody><tr v-for="member in members" :key="member.id"><td>{{ member.studentName }}</td><td>{{ member.username }}</td><td>{{ member.groupName || '未分组' }}</td><td>{{ member.groupLeader ? '是' : '否' }}</td></tr></tbody>
+                            <tbody><tr v-for="member in members" :key="member.id"><td data-label="姓名">{{ member.studentName }}</td><td data-label="账号">{{ member.username }}</td><td data-label="分组">{{ member.groupName || '未分组' }}</td><td data-label="组长">{{ member.groupLeader ? '是' : '否' }}</td></tr></tbody>
                         </table>
                     </article>
                 </section>
@@ -271,9 +273,9 @@
                             <thead><tr><th>学生</th><th>版本</th><th>状态</th><th>时间</th><th>附件</th></tr></thead>
                             <tbody>
                             <tr v-for="item in submissions" :key="item.id">
-                                <td>{{ item.studentName }}</td><td>v{{ item.versionNo }}</td><td>{{ item.status }}</td>
-                                <td>{{ formatDate(item.submittedAt) }}</td>
-                                <td><button v-if="item.fileName" class="link" @click="downloadSubmission(item.id)">{{ item.fileName }}</button><span v-else>无</span></td>
+                                <td data-label="学生">{{ item.studentName }}</td><td data-label="版本">v{{ item.versionNo }}</td><td data-label="状态">{{ item.status }}</td>
+                                <td data-label="时间">{{ formatDate(item.submittedAt) }}</td>
+                                <td data-label="附件"><button v-if="item.fileName" class="link" @click="downloadSubmission(item.id)">{{ item.fileName }}</button><span v-else>无</span></td>
                             </tr>
                             </tbody>
                         </table>
@@ -375,12 +377,12 @@
                                 <thead><tr><th>学生</th><th>有效互评</th><th>互评均分</th><th>教师分</th><th>教师评语</th><th>最终分</th><th>状态</th><th>AI建议</th><th>操作</th></tr></thead>
                                 <tbody>
                                 <tr v-for="item in workbench" :key="item.studentId">
-                                    <td>{{ item.studentName }}</td><td>{{ item.completedReviews }}</td><td>{{ item.peerAverage }}</td>
-                                    <td><input class="table-input" type="number" min="0" max="100" step="0.1" v-model.number="gradeInputs[item.studentId].teacherScore"></td>
-                                    <td><input class="table-input wide" v-model.trim="gradeInputs[item.studentId].comment" placeholder="反馈意见"></td>
-                                    <td>{{ item.finalScore == null ? '—' : item.finalScore }}</td>
-                                    <td>{{ item.status || '未评分' }}</td>
-                                    <td>
+                                    <td data-label="学生">{{ item.studentName }}</td><td data-label="有效互评">{{ item.completedReviews }}</td><td data-label="互评均分">{{ item.peerAverage }}</td>
+                                    <td data-label="教师分"><input class="table-input" type="number" min="0" max="100" step="0.1" v-model.number="gradeInputs[item.studentId].teacherScore"></td>
+                                    <td data-label="教师评语" class="mobile-full"><input class="table-input wide" v-model.trim="gradeInputs[item.studentId].comment" placeholder="反馈意见"></td>
+                                    <td data-label="最终分">{{ item.finalScore == null ? '—' : item.finalScore }}</td>
+                                    <td data-label="状态">{{ item.status || '未评分' }}</td>
+                                    <td data-label="AI建议">
                                         <button class="link ai-action-link"
                                                 :disabled="aiBusyStudentId === item.studentId || item.completedReviews < selectedAssignment.reviewCount"
                                                 @click="generateAiSuggestion(item)">
@@ -390,7 +392,7 @@
                                             建议 {{ aiSuggestionsByStudent[item.studentId].suggestedTeacherScore }} 分
                                         </small>
                                     </td>
-                                    <td><button class="secondary small" @click="saveGrade(item)">保存</button></td>
+                                    <td data-label="操作"><button class="secondary small" @click="saveGrade(item)">保存</button></td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -662,7 +664,7 @@
                     <article class="panel">
                         <h3>账号列表</h3>
                         <table><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
-                            <tbody><tr v-for="user in users" :key="user.id"><td>{{ user.username }}</td><td>{{ user.displayName }}</td><td>{{ user.role }}</td><td>{{ user.active ? '启用' : '停用' }}</td><td><button class="secondary small" @click="toggleUser(user)">{{ user.active ? '停用' : '启用' }}</button></td></tr></tbody>
+                            <tbody><tr v-for="user in users" :key="user.id"><td data-label="账号">{{ user.username }}</td><td data-label="姓名">{{ user.displayName }}</td><td data-label="角色">{{ user.role }}</td><td data-label="状态">{{ user.active ? '启用' : '停用' }}</td><td data-label="操作"><button class="secondary small" @click="toggleUser(user)">{{ user.active ? '停用' : '启用' }}</button></td></tr></tbody>
                         </table>
                     </article>
                 </section>
@@ -671,7 +673,7 @@
                     <div class="page-heading"><div><p class="eyebrow">AUDIT</p><h2>操作审计</h2></div></div>
                     <article class="panel">
                         <table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>结果</th><th>追踪编号</th></tr></thead>
-                            <tbody><tr v-for="log in auditLogs" :key="log.id"><td>{{ formatDate(log.createdAt) }}</td><td>{{ log.actorRole }} / {{ log.actorId }}</td><td>{{ log.action }}</td><td>{{ log.objectType }}#{{ log.objectId }}</td><td>{{ log.result }}</td><td class="mono">{{ log.traceId }}</td></tr></tbody>
+                            <tbody><tr v-for="log in auditLogs" :key="log.id"><td data-label="时间">{{ formatDate(log.createdAt) }}</td><td data-label="操作者">{{ log.actorRole }} / {{ log.actorId }}</td><td data-label="动作">{{ log.action }}</td><td data-label="对象">{{ log.objectType }}#{{ log.objectId }}</td><td data-label="结果">{{ log.result }}</td><td data-label="追踪编号" class="mono mobile-full">{{ log.traceId }}</td></tr></tbody>
                         </table>
                     </article>
                 </section>
