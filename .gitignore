@@ -1,9 +1,12 @@
 target/
+target-*/
+build/
 .idea/
 *.iml
 .env
 data/
 uploads/
 *.log
+!evidence/chapter5/**/*.log
 .DS_Store
 .demo-runtime/

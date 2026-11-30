@@ -32,11 +32,12 @@
 
 测试使用 JaCoCo 采集：
 
-- 全项目行覆盖率：**78.12%**
-- 行覆盖：1539
-- 未覆盖：431
-- `CredibilityService` 行覆盖率：**99.45%**（180/181）
-- `AiGradingService` 行覆盖率：约 **90.6%**（280/309）
+- 全项目行覆盖率：**78.31%**
+- 行覆盖：1466
+- 未覆盖：406
+- 分支覆盖率：51.70%
+- `CredibilityService` 行覆盖率：**98.76%**（159/161）
+- `AiGradingService` 行覆盖率：**89.40%**（253/283）
 - JaCoCo 75% 行覆盖率门禁：**通过**
 
 统计排除了自动生成的 DTO、JPA 实体访问器、Repository 接口、配置类以及测试初始化数据。统计命令与报告位置见 `docs/development-test.md`。
@@ -59,7 +60,7 @@
 以下项目需要在安装 Docker 或具备 MySQL 的机器上最终复核：
 
 1. 使用 `docker compose up --build` 完成真实 MySQL 8.4 启动；
-2. 使用真实 JDK 17 + Maven 执行标准 `mvn clean verify`；
+2. 在当前 Windows 沙箱环境外使用标准 `mvn clean verify` 复核；本地沙箱在 javac 关闭依赖 JAR 时返回 `AccessDeniedException`，本项目改用同一批源码、测试类和 Surefire 插件直接执行 11 个测试并全部通过；
 3. 使用 JMeter 或 k6 执行 50 并发压测；
 4. 在 Chrome、Edge 上完成演示录屏。
 

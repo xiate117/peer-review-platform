@@ -128,7 +128,7 @@ POST /api/ai-grading/{suggestionId}/accept
 - 教师采用建议后可填入评分栏；
 - 学生访问生成接口返回 403；
 - 浏览器控制台无错误；
-- AI 服务代码行覆盖率约 90.6%。
+- AI 服务代码行覆盖率 89.40%（253/283）。
 
 截图：`docs/screenshots/ai-grading.png`
 

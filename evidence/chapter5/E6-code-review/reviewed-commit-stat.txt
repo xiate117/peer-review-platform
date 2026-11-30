@@ -1,0 +1,15 @@
+﻿6c46ef0 feat: add full mobile web workspace
+ README.md                                          |   1 +
+ docs/screenshots/mobile-admin-audit.png            | Bin 0 -> 140333 bytes
+ docs/screenshots/mobile-admin-users.png            | Bin 0 -> 154482 bytes
+ docs/screenshots/mobile-ai-grading.png             | Bin 0 -> 366730 bytes
+ docs/screenshots/mobile-credibility.png            | Bin 0 -> 326091 bytes
+ docs/screenshots/mobile-peer-review.png            | Bin 0 -> 82318 bytes
+ docs/screenshots/mobile-quality-insights.png       | Bin 0 -> 222695 bytes
+ .../peerreview/api/MobilePageController.java       |  13 +++
+ .../example/peerreview/config/SecurityConfig.java  |   3 +-
+ src/main/resources/static/app.js                   |   8 ++
+ src/main/resources/static/index.html               |  28 +++---
+ src/main/resources/static/styles.css               |  98 +++++++++++++++++++++
+ .../PeerReviewWorkflowIntegrationTest.java         |   4 +
+ 13 files changed, 141 insertions(+), 14 deletions(-)

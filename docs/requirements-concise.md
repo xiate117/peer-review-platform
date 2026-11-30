@@ -324,7 +324,7 @@ GET /api/assignments/{assignmentId}/credibility
 
 ## 7.5 测试与维护
 
-后端使用 JUnit 5、Mockito、MockMvc、本地 HTTP 模型桩和 Spring Security Test 进行测试，覆盖登录锁定、课程作业、提交版本、文件鉴权、互评流程、终评发布、质量洞察、可信度算法、AI结构化输出、模型失败回退、建议采用和权限拦截。当前自动化测试为 11 个场景，全项目行覆盖率约 78.12%，AI服务行覆盖率约 90.6%，JaCoCo 门禁要求不低于 75%。
+后端使用 JUnit 5、Mockito、MockMvc、本地 HTTP 模型桩和 Spring Security Test 进行测试，覆盖登录锁定、课程作业、提交版本、文件鉴权、互评流程、终评发布、质量洞察、可信度算法、AI结构化输出、模型失败回退、建议采用和权限拦截。当前自动化测试为 11 个场景，全项目行覆盖率 78.31%，AI服务行覆盖率 89.40%，JaCoCo 门禁要求不低于 75%。
 
 # 八、部署方式与使用软件
 

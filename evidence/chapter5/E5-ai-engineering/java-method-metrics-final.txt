@@ -1,0 +1,14 @@
+file=src/main/java/com/example/peerreview/service/AiGradingService.java
+method=demoDraft
+effective_lines=69
+decision_points=13
+estimated_cyclomatic_complexity=14
+
+file=src/main/java/com/example/peerreview/service/AiGradingService.java
+method=evidenceAliases
+effective_lines=13
+decision_points=8
+estimated_cyclomatic_complexity=9
+
+重构前 demoDraft：effective_lines=79，estimated_cyclomatic_complexity=22。
+统计口径：方法内非空、非纯注释行；if/for/while/case/catch、&&、||、? 计为决策点；复杂度 = 1 + 决策点。
